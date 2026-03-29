@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHANDA — Sanskrit Melodic Recitation</title>
+<!-- ElevenLabs SDK via CDN — handles CORS properly -->
+<script src="https://cdn.jsdelivr.net/npm/elevenlabs@latest/dist/index.umd.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Cinzel:wght@400;600;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#070504;--parch:#f2e8d5;--saffron:#e8891a;--deep-s:#b96010;
+  --gold:#c9a227;--pale-g:#eecf6d;--verm:#c0392b;
+  --teal-l:#5dbcbc;--muted:#7a6a50;
+  --border:rgba(201,162,39,.22);--border-hi:rgba(201,162,39,.5);
+  --glow:rgba(232,137,26,.18);--glowh:rgba(232,137,26,.45);
+  --panel:rgba(15,11,9,.72);--raga:#e8891a;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--ink);color:var(--parch);font-family:'Cormorant Garamond',serif;min-height:100vh;overflow-x:hidden;
+  cursor:url("data:image/svg+xml,%3Csvg width='20' height='20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='4' fill='%23e8891a' fill-opacity='0.7'/%3E%3C/svg%3E") 10 10,auto;}
+
+/* ─ BG ─ */
+.bg-wrap{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.bg-m1{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max(920px,100vw);height:max(920px,100vw);opacity:.034;animation:bgr 180s linear infinite;}
+.bg-m2{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max(600px,65vw);height:max(600px,65vw);opacity:.022;animation:bgr 90s linear infinite reverse;}
+@keyframes bgr{to{transform:translate(-50%,-50%) rotate(360deg);}}
+.bg-vig{position:absolute;inset:0;background:radial-gradient(ellipse 80% 80% at 50% 50%,transparent 35%,var(--ink) 100%);}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
+  opacity:.32;mix-blend-mode:overlay;}
+
+/* ─ HEADER ─ */
+header{position:relative;z-index:10;text-align:center;padding:2.8rem 2rem 1.8rem;border-bottom:1px solid var(--border);}
+.om{font-family:'Noto Sans Devanagari',serif;font-size:2.8rem;color:var(--saffron);display:block;margin-bottom:.35rem;
+  text-shadow:0 0 40px var(--glowh);animation:om-p 4s ease-in-out infinite;}
+@keyframes om-p{0%,100%{text-shadow:0 0 30px rgba(232,137,26,.4);}50%{text-shadow:0 0 65px rgba(232,137,26,.85);}}
+.site-title{font-family:'Cinzel',serif;font-size:clamp(2.6rem,7vw,4.8rem);font-weight:900;letter-spacing:.25em;line-height:1;
+  background:linear-gradient(135deg,var(--pale-g) 0%,var(--saffron) 50%,var(--gold) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.28rem;}
+.site-deva{font-family:'Noto Sans Devanagari',serif;font-size:1.1rem;color:var(--saffron);letter-spacing:.12em;margin-bottom:.6rem;}
+.site-sub{font-style:italic;color:var(--muted);font-size:.98rem;letter-spacing:.07em;}
+.div-line{display:flex;align-items:center;justify-content:center;gap:1rem;margin-top:1.3rem;}
+.div-line::before,.div-line::after{content:'';flex:1;max-width:280px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+
+/* ─ NAV ─ */
+.main-nav{position:relative;z-index:10;display:flex;justify-content:center;border-bottom:1px solid var(--border);background:rgba(7,5,4,.65);backdrop-filter:blur(12px);overflow-x:auto;}
+.mnb{font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;
+  padding:.85rem 1.3rem;background:none;border:none;border-bottom:2px solid transparent;
+  color:var(--muted);cursor:pointer;transition:all .22s;white-space:nowrap;margin-bottom:-1px;display:flex;align-items:center;gap:.45rem;}
+.mnb.active{color:var(--saffron);border-bottom-color:var(--saffron);}
+.mnb:hover:not(.active){color:var(--parch);}
+
+/* ─ SECTIONS ─ */
+.sp{display:none;position:relative;z-index:10;}
+.sp.active{display:block;}
+
+/* ─ GRID ─ */
+.ag{max-width:1280px;margin:0 auto;padding:2rem 1.5rem 4rem;display:grid;grid-template-columns:1fr 360px;gap:1.8rem;}
+@media(max-width:960px){.ag{grid-template-columns:1fr;}}
+
+/* ─ PANELS ─ */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:1.5rem;
+  position:relative;backdrop-filter:blur(8px);margin-bottom:1.5rem;transition:border-color .3s;}
+.panel:hover{border-color:var(--border-hi);}
+.panel::before{content:'';position:absolute;inset:0;border-radius:3px;
+  background:linear-gradient(135deg,rgba(201,162,39,.04) 0%,transparent 55%);pointer-events:none;}
+.phd{font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:1.2rem;display:flex;align-items:center;gap:.65rem;}
+.phd::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ─ VOICE ENGINE HERO ─ */
+.ve-panel{background:linear-gradient(135deg,rgba(25,12,0,.85),rgba(10,6,2,.92));
+  border:1px solid rgba(232,137,26,.35);border-radius:3px;padding:1.6rem;margin-bottom:1.5rem;position:relative;overflow:hidden;}
+.ve-panel::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;
+  background:radial-gradient(circle,rgba(232,137,26,.12),transparent 70%);pointer-events:none;}
+
+/* ─ API ROW ─ */
+.api-row{display:flex;align-items:center;gap:.7rem;padding:.7rem .9rem;border-radius:2px;border:1px solid var(--border);background:rgba(0,0,0,.3);transition:all .25s;margin-bottom:.5rem;}
+.api-row.on{border-color:var(--saffron);background:rgba(232,137,26,.08);}
+.tier-badge{font-family:'Space Mono',monospace;font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;padding:.2rem .45rem;border-radius:2px;white-space:nowrap;flex-shrink:0;}
+.t1{background:linear-gradient(135deg,var(--saffron),var(--deep-s));color:var(--ink);}
+.t2{background:rgba(93,188,188,.2);border:1px solid var(--teal-l);color:var(--teal-l);}
+.tier-name{font-family:'Cinzel',serif;font-size:.85rem;color:var(--pale-g);}
+.tier-sub{font-family:'Space Mono',monospace;font-size:.5rem;color:var(--muted);}
+.tier-status{font-family:'Space Mono',monospace;font-size:.55rem;letter-spacing:.08em;margin-left:auto;flex-shrink:0;}
+.ts-none{color:var(--muted);} .ts-set{color:#a0d890;animation:blink .9s infinite;} .ts-ready{color:var(--teal-l);}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* ─ KEY INPUT ROW ─ */
+.key-row{display:grid;gap:.5rem;margin:.5rem 0 .9rem;}
+.key-row.two{grid-template-columns:1fr auto;}
+.api-key-in{background:rgba(0,0,0,.55);border:1px solid rgba(201,162,39,.22);border-radius:2px;
+  padding:.52rem .85rem;font-family:'Space Mono',monospace;font-size:.65rem;color:var(--parch);
+  letter-spacing:.05em;width:100%;transition:border-color .2s;}
+.api-key-in:focus{outline:none;border-color:var(--saffron);box-shadow:0 0 0 3px rgba(232,137,26,.1);}
+.api-key-in::placeholder{color:rgba(122,106,80,.45);}
+
+/* ─ VOICE STATUS BAR ─ */
+.vs-bar{display:flex;align-items:center;gap:.55rem;padding:.6rem .85rem;border-radius:2px;
+  background:rgba(0,0,0,.3);border:1px solid rgba(201,162,39,.12);font-family:'Space Mono',monospace;
+  font-size:.58rem;letter-spacing:.08em;color:var(--muted);min-height:33px;margin-top:.7rem;}
+.vsd{width:6px;height:6px;border-radius:50%;flex-shrink:0;background:var(--muted);transition:all .3s;}
+.vsd.ok{background:#a0d890;box-shadow:0 0 6px #a0d890;animation:none;}
+.vsd.act{background:var(--saffron);box-shadow:0 0 6px var(--saffron);animation:blink .8s infinite;}
+.vsd.err{background:var(--verm);animation:none;}
+.vsd.spk{background:#a0d890;box-shadow:0 0 10px #a0d890;animation:blink .55s infinite;}
+
+/* ─ VOICE LIST ─ */
+.voice-list{background:rgba(0,0,0,.45);border:1px solid var(--border);border-radius:2px;
+  max-height:200px;overflow-y:auto;margin:.5rem 0;}
+.vl-item{display:flex;align-items:center;gap:.7rem;padding:.55rem .8rem;cursor:pointer;
+  transition:background .15s;border-bottom:1px solid rgba(201,162,39,.08);}
+.vl-item:hover{background:rgba(232,137,26,.08);}
+.vl-item.sel{background:rgba(232,137,26,.12);border-left:2px solid var(--saffron);}
+.vl-name{font-family:'Cinzel',serif;font-size:.78rem;color:var(--pale-g);}
+.vl-cat{font-family:'Space Mono',monospace;font-size:.52rem;color:var(--muted);}
+.vl-play{font-size:.7rem;color:var(--saffron);cursor:pointer;padding:.2rem .4rem;border:1px solid rgba(232,137,26,.3);border-radius:2px;background:none;transition:all .2s;}
+.vl-play:hover{background:rgba(232,137,26,.15);}
+
+/* ─ VOCAL STYLES ─ */
+.vs-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin-bottom:1.1rem;}
+.vsc{background:rgba(0,0,0,.35);border:1px solid var(--border);border-radius:2px;
+  padding:.7rem .9rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.vsc:hover{border-color:var(--border-hi);}
+.vsc.active{border-color:var(--saffron);background:rgba(232,137,26,.1);}
+.vsc-icon{font-size:1.25rem;display:block;margin-bottom:.3rem;}
+.vsc-name{font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.08em;color:var(--pale-g);margin-bottom:.16rem;}
+.vsc-desc{font-family:'Space Mono',monospace;font-size:.52rem;color:var(--muted);line-height:1.5;}
+
+/* ─ VOICE WAVEFORM ─ */
+.vwave{background:rgba(0,0,0,.5);border:1px solid rgba(201,162,39,.15);border-radius:2px;overflow:hidden;position:relative;margin-bottom:.9rem;}
+#voiceCanvas{width:100%;display:block;}
+.vwave-lbl{position:absolute;top:.42rem;left:.72rem;font-family:'Space Mono',monospace;font-size:.5rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;}
+.vpip{position:absolute;top:.42rem;right:.75rem;width:7px;height:7px;border-radius:50%;background:var(--muted);transition:all .3s;}
+.vpip.live{background:#a0d890;box-shadow:0 0 8px #a0d890;animation:blink .65s infinite;}
+
+/* ─ RECIT FEED ─ */
+.rf{background:rgba(0,0,0,.4);border:1px solid rgba(201,162,39,.12);border-radius:2px;padding:.8rem;
+  min-height:68px;margin-bottom:1rem;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;}
+.rfc{font-family:'Noto Sans Devanagari',serif;font-size:1.05rem;padding:.22rem .58rem;border-radius:2px;
+  border:1px solid;transition:all .2s;position:relative;}
+.rfc.guru{background:rgba(232,137,26,.12);border-color:rgba(232,137,26,.4);color:var(--saffron);}
+.rfc.laghu{background:rgba(29,74,74,.18);border-color:rgba(93,188,188,.35);color:var(--teal-l);}
+.rfc.speaking{transform:scale(1.22);box-shadow:0 0 18px currentColor;z-index:2;}
+.rfc.spoken{opacity:.38;}
+.rfc[data-accent="udatta"]::after{content:'॒';font-size:.54rem;position:absolute;top:-8px;right:-1px;color:var(--pale-g);}
+.rfc[data-accent="anudatta"]::after{content:'॓';font-size:.54rem;position:absolute;bottom:-8px;right:-1px;color:var(--teal-l);}
+.rfc[data-accent="svarita"]::after{content:'᳡';font-size:.5rem;position:absolute;top:-8px;right:-1px;color:var(--saffron);}
+
+/* ─ FORMS ─ */
+.fl{font-family:'Space Mono',monospace;font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.38rem;display:block;}
+textarea,select{width:100%;background:rgba(0,0,0,.45);border:1px solid rgba(201,162,39,.22);border-radius:2px;color:var(--parch);transition:border-color .25s,box-shadow .25s;}
+textarea:focus,select:focus{outline:none;border-color:var(--saffron);box-shadow:0 0 0 3px rgba(232,137,26,.1);}
+.deva-ta{font-family:'Noto Sans Devanagari',serif;font-size:1.5rem;line-height:1.85;padding:1.1rem;min-height:112px;resize:vertical;}
+.deva-ta::placeholder{color:rgba(242,232,213,.18);font-style:italic;}
+.iast-ta{font-family:'Cormorant Garamond',serif;font-size:.95rem;font-style:italic;padding:.62rem 1rem;height:55px;resize:none;color:var(--muted);}
+.sel-w{position:relative;}
+.sel-w select{appearance:none;padding:.62rem 2rem .62rem .9rem;font-family:'Cormorant Garamond',serif;font-size:.95rem;cursor:pointer;}
+.sel-w::after{content:'▾';position:absolute;right:.8rem;top:50%;transform:translateY(-50%);color:var(--gold);pointer-events:none;font-size:.75rem;}
+
+/* ─ SLIDERS ─ */
+.sl-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem;}
+.slg label{font-family:'Space Mono',monospace;font-size:.56rem;letter-spacing:.09em;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:.42rem;}
+.slg label em{color:var(--saffron);font-style:normal;font-weight:700;}
+input[type="range"]{width:100%;appearance:none;height:3px;background:rgba(201,162,39,.18);border-radius:2px;outline:none;cursor:pointer;}
+input[type="range"]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:var(--saffron);box-shadow:0 0 10px var(--glow);transition:box-shadow .2s;}
+input[type="range"]:hover::-webkit-slider-thumb{box-shadow:0 0 18px var(--glowh);}
+
+/* ─ BUTTONS ─ */
+.btn-primary{width:100%;background:linear-gradient(135deg,var(--saffron),var(--deep-s));border:none;border-radius:2px;
+  padding:.92rem 2rem;font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.2em;color:var(--ink);font-weight:600;
+  cursor:pointer;text-transform:uppercase;position:relative;overflow:hidden;transition:all .3s;box-shadow:0 4px 22px rgba(232,137,26,.2);}
+.btn-primary::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.18),transparent);transform:translateX(-100%);transition:transform .45s;}
+.btn-primary:hover::after{transform:translateX(100%);}
+.btn-primary:hover{box-shadow:0 6px 38px rgba(232,137,26,.48);transform:translateY(-1px);}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.btn-ghost{background:transparent;border:1px solid var(--border);border-radius:2px;padding:.48rem .95rem;
+  font-family:'Space Mono',monospace;font-size:.57rem;letter-spacing:.1em;color:var(--gold);cursor:pointer;
+  text-transform:uppercase;transition:all .2s;white-space:nowrap;}
+.btn-ghost:hover{border-color:var(--gold);background:rgba(201,162,39,.08);}
+.btn-ghost:disabled{opacity:.35;cursor:not-allowed;}
+.btn-sm{font-family:'Space Mono',monospace;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;
+  padding:.45rem .8rem;border-radius:2px;cursor:pointer;transition:all .2s;white-space:nowrap;
+  border:1px solid var(--border);background:rgba(0,0,0,.3);color:var(--gold);}
+.btn-sm:hover{border-color:var(--gold);background:rgba(201,162,39,.08);}
+
+/* ─ PRESETS ─ */
+.pc{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.3rem;}
+.pchip{background:rgba(0,0,0,.3);border:1px solid rgba(201,162,39,.2);border-radius:2px;
+  padding:.42rem .88rem;cursor:pointer;transition:all .2s;font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.09em;color:var(--pale-g);}
+.pchip:hover{border-color:var(--saffron);background:rgba(232,137,26,.08);transform:translateY(-1px);}
+.pchip.active{border-color:var(--saffron);background:rgba(232,137,26,.12);}
+
+/* ─ STATS ─ */
+.stats-g{display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem;margin-bottom:1.2rem;}
+.sc{background:rgba(0,0,0,.35);border:1px solid rgba(201,162,39,.14);border-radius:2px;padding:.72rem .55rem;text-align:center;}
+.sc-l{font-family:'Space Mono',monospace;font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.32rem;}
+.sc-v{font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:var(--pale-g);font-weight:600;}
+
+/* ─ SYLLABLE ROW ─ */
+.syl-row{display:flex;flex-wrap:wrap;gap:.38rem;min-height:42px;align-items:center;}
+.syl-chip{font-family:'Noto Sans Devanagari',serif;font-size:.88rem;padding:.2rem .48rem;border-radius:2px;border:1px solid;transition:all .18s;position:relative;cursor:default;}
+.syl-chip.guru{background:rgba(232,137,26,.13);border-color:rgba(232,137,26,.45);color:var(--saffron);}
+.syl-chip.laghu{background:rgba(29,74,74,.2);border-color:rgba(93,188,188,.4);color:var(--teal-l);}
+.syl-chip.active{transform:scale(1.2);box-shadow:0 0 14px currentColor;z-index:2;}
+.syl-chip[data-accent="udatta"]::after{content:'॒';font-size:.55rem;position:absolute;top:-8px;right:-1px;color:var(--pale-g);}
+.syl-chip[data-accent="anudatta"]::after{content:'॓';font-size:.55rem;position:absolute;bottom:-8px;right:-1px;color:var(--teal-l);}
+.syl-chip[data-accent="svarita"]::after{content:'᳡';font-size:.5rem;position:absolute;top:-8px;right:-1px;color:var(--saffron);}
+
+/* ─ PLAYBACK ─ */
+.pb-bar{display:flex;align-items:center;gap:.9rem;margin-top:.8rem;}
+.play-btn{width:52px;height:52px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--saffron),var(--deep-s));
+  border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.15rem;
+  transition:all .2s;position:relative;box-shadow:0 0 22px rgba(232,137,26,.3);}
+.play-btn:hover{box-shadow:0 0 42px rgba(232,137,26,.6);transform:scale(1.06);}
+.play-btn:disabled{opacity:.3;cursor:not-allowed;transform:none;}
+.rip{position:absolute;inset:-6px;border-radius:50%;border:1.5px solid var(--saffron);opacity:0;}
+.play-btn.playing .rip{animation:ring 1.4s ease-out infinite;}
+@keyframes ring{0%{transform:scale(1);opacity:.7;}100%{transform:scale(1.65);opacity:0;}}
+.prog-col{flex:1;}
+.prog-bg{height:4px;background:rgba(201,162,39,.15);border-radius:2px;cursor:pointer;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--saffron),var(--pale-g));border-radius:2px;width:0%;transition:width .09s;position:relative;}
+.prog-fill::after{content:'';position:absolute;right:-5px;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--pale-g);box-shadow:0 0 8px rgba(240,208,96,.7);}
+.prog-time{font-family:'Space Mono',monospace;font-size:.57rem;color:var(--muted);margin-top:.38rem;text-align:right;}
+
+/* ─ STATUS ─ */
+.stbar{display:flex;align-items:center;gap:.6rem;font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.08em;
+  color:var(--muted);padding:.65rem .88rem;background:rgba(0,0,0,.25);border:1px solid rgba(201,162,39,.1);
+  border-radius:2px;margin-bottom:.9rem;min-height:34px;}
+.sd{width:6px;height:6px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:all .3s;}
+.sd.active{background:var(--saffron);box-shadow:0 0 6px var(--saffron);animation:blink 1s infinite;}
+.sd.ok{background:#5dbcbc;box-shadow:0 0 6px #5dbcbc;animation:none;}
+.sd.err{background:var(--verm);animation:none;}
+.sd.spk{background:#a0d890;box-shadow:0 0 8px #a0d890;animation:blink .55s infinite;}
+
+/* ─ ORBIT ─ */
+.orbit-wrap{position:relative;background:rgba(0,0,0,.5);border:1px solid rgba(201,162,39,.12);border-radius:3px;overflow:hidden;margin-bottom:.8rem;}
+#orbitCanvas{width:100%;display:block;}
+
+/* ─ SHRUTI ─ */
+.shruti-wrap{overflow-x:auto;padding-bottom:.4rem;}
+.shruti-keys{display:flex;gap:2px;min-width:560px;height:58px;align-items:flex-end;}
+.sk{flex:1;min-width:16px;border-radius:2px 2px 0 0;cursor:pointer;transition:all .15s;position:relative;}
+.sk:hover{filter:brightness(1.4);}
+.sk.sa{background:var(--saffron);height:100%;} .sk.komal{background:var(--teal-l);height:74%;}
+.sk.shuddh{background:var(--gold);height:89%;} .sk.tivra{background:var(--verm);height:63%;}
+.sk.on{filter:brightness(1.7);box-shadow:0 0 12px currentColor;}
+.sk-lbl{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-family:'Space Mono',monospace;font-size:.38rem;color:rgba(255,255,255,.55);white-space:nowrap;}
+
+/* ─ INFO CARDS ─ */
+.ic{background:rgba(0,0,0,.3);border:1px solid rgba(201,162,39,.18);border-radius:2px;padding:1.1rem;margin-bottom:.9rem;transition:border-color .3s;}
+.ic:hover{border-color:var(--raga,var(--saffron));}
+.ic-t{font-family:'Cinzel',serif;font-size:1.05rem;color:var(--pale-g);margin-bottom:.12rem;}
+.ic-d{font-family:'Noto Sans Devanagari',serif;font-size:.88rem;color:var(--saffron);margin-bottom:.52rem;}
+.ic-p{font-size:.82rem;font-style:italic;color:var(--muted);line-height:1.65;margin-bottom:.72rem;}
+.tag-row{display:flex;flex-wrap:wrap;gap:.28rem;}
+.tag{font-family:'Space Mono',monospace;font-size:.56rem;letter-spacing:.06em;padding:.18rem .48rem;border-radius:2px;background:rgba(232,137,26,.1);border:1px solid rgba(232,137,26,.28);color:var(--saffron);}
+.tag.tl{background:rgba(29,74,74,.2);border-color:rgba(93,188,188,.35);color:var(--teal-l);}
+
+/* ─ SPECTRUM / WAVE / PITCH ─ */
+.spec-wrap{position:relative;background:rgba(0,0,0,.5);border:1px solid rgba(201,162,39,.12);border-radius:2px;padding:.55rem;overflow:hidden;margin-bottom:1rem;}
+#specCanvas{width:100%;display:block;}
+.spec-lbl{position:absolute;top:.42rem;left:.72rem;font-family:'Space Mono',monospace;font-size:.5rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;}
+.wc-wrap{background:rgba(0,0,0,.4);border:1px solid rgba(201,162,39,.12);border-radius:2px;padding:.65rem;margin-bottom:1rem;}
+#waveCanvas{width:100%;display:block;}
+#pitchCanvas{width:100%;display:block;}
+
+/* ─ AI BUBBLE ─ */
+.ai-bubble{background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:3px;padding:1.1rem 1.1rem .9rem;font-size:.88rem;line-height:1.78;color:var(--parch);position:relative;min-height:75px;}
+.ai-badge{position:absolute;top:-10px;left:12px;background:linear-gradient(135deg,var(--saffron),var(--deep-s));color:var(--ink);font-family:'Space Mono',monospace;font-size:.5rem;letter-spacing:.12em;padding:.18rem .48rem;border-radius:2px;text-transform:uppercase;}
+.ai-dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--saffron);margin-right:3px;animation:db 1.2s ease-in-out infinite;}
+.ai-dots span:nth-child(2){animation-delay:.2s;} .ai-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes db{0%,80%,100%{transform:translateY(0);}40%{transform:translateY(-6px);}}
+
+/* ─ COMPOSE ─ */
+.comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-bottom:1rem;}
+.mt{background:rgba(0,0,0,.35);border:1px solid var(--border);border-radius:2px;padding:.75rem;cursor:pointer;transition:all .2s;}
+.mt:hover,.mt.active{border-color:var(--saffron);background:rgba(232,137,26,.08);}
+.mt-n{font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.09em;color:var(--pale-g);margin-bottom:.18rem;}
+.mt-p{font-family:'Space Mono',monospace;font-size:.52rem;color:var(--muted);}
+.comp-cells{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:.9rem;}
+.cc{width:34px;height:34px;border-radius:2px;border:1px solid var(--border);background:rgba(0,0,0,.3);cursor:pointer;transition:all .18s;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:.62rem;}
+.cc.guru{background:rgba(232,137,26,.2);border-color:var(--saffron);color:var(--saffron);}
+.cc.laghu{background:rgba(29,74,74,.2);border-color:var(--teal-l);color:var(--teal-l);}
+.cc:hover{transform:scale(1.1);}
+
+/* ─ COMPARE ─ */
+.cmp-cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.cmp-col{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:2px;padding:.9rem;}
+.cmp-lbl{font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.14em;color:var(--gold);margin-bottom:.65rem;text-align:center;}
+
+/* ─ EXPORT CARD ─ */
+#exportCard{background:linear-gradient(160deg,#1a0d00,#0a0500 60%,#150800);border:1px solid rgba(201,162,39,.4);border-radius:4px;padding:2rem;position:relative;overflow:hidden;}
+#exportCard::before{content:'';position:absolute;inset:0;opacity:.055;background-image:repeating-linear-gradient(0deg,transparent,transparent 30px,rgba(201,162,39,.5) 30px,rgba(201,162,39,.5) 31px),repeating-linear-gradient(90deg,transparent,transparent 30px,rgba(201,162,39,.5) 30px,rgba(201,162,39,.5) 31px);pointer-events:none;}
+.ec-om{font-family:'Noto Sans Devanagari',serif;font-size:2rem;color:var(--saffron);display:block;text-align:center;margin-bottom:.55rem;}
+.ec-v{font-family:'Noto Sans Devanagari',serif;font-size:1.38rem;line-height:1.9;text-align:center;color:var(--parch);margin-bottom:.38rem;}
+.ec-i{font-size:.9rem;font-style:italic;text-align:center;color:var(--muted);margin-bottom:.9rem;}
+.ec-meta{display:flex;justify-content:center;gap:1.4rem;flex-wrap:wrap;}
+.ec-tag{font-family:'Space Mono',monospace;font-size:.56rem;letter-spacing:.1em;color:var(--gold);}
+.ec-foot{text-align:center;margin-top:.9rem;font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.2em;color:var(--muted);}
+
+/* ─ AFFY TABLE ─ */
+.aff-table{width:100%;border-collapse:collapse;font-family:'Cormorant Garamond',serif;font-size:.82rem;}
+.aff-table th{text-align:left;padding:.38rem .2rem;color:var(--gold);font-family:'Space Mono',monospace;font-size:.52rem;letter-spacing:.1em;border-bottom:1px solid var(--border);}
+.aff-table td{padding:.38rem .2rem;border-bottom:1px solid rgba(201,162,39,.08);}
+
+/* ─ VM BADGE ─ */
+.vm-badge{display:inline-flex;align-items:center;gap:.45rem;font-family:'Space Mono',monospace;font-size:.57rem;letter-spacing:.1em;padding:.3rem .7rem;border-radius:2px;border:1px solid;text-transform:uppercase;}
+.vm-11{background:rgba(232,137,26,.1);border-color:rgba(232,137,26,.4);color:var(--saffron);}
+.vm-web{background:rgba(93,188,188,.1);border-color:rgba(93,188,188,.35);color:var(--teal-l);}
+
+/* ─ LOAD OVERLAY ─ */
+#loadOv{position:fixed;inset:0;z-index:200;background:rgba(7,5,4,.93);backdrop-filter:blur(8px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;opacity:0;pointer-events:none;transition:opacity .3s;}
+#loadOv.on{opacity:1;pointer-events:all;}
+.lo-om{font-family:'Noto Sans Devanagari',serif;font-size:4.2rem;color:var(--saffron);animation:lo-spin 2s linear infinite;filter:drop-shadow(0 0 35px rgba(232,137,26,.7));}
+@keyframes lo-spin{to{transform:rotate(360deg);}}
+.lo-title{font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.3em;color:var(--gold);text-transform:uppercase;}
+.lo-step{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--muted);font-size:.92rem;}
+.lo-bar{width:220px;height:2px;background:rgba(201,162,39,.18);border-radius:1px;overflow:hidden;}
+.lo-fill{height:100%;background:var(--saffron);width:0%;transition:width .5s ease;border-radius:1px;}
+
+footer{position:relative;z-index:10;text-align:center;padding:1.3rem;border-top:1px solid var(--border);font-family:'Space Mono',monospace;font-size:.54rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;}
+/* ─ CORS WARNING ─ */
+#corsWarn{position:fixed;bottom:0;left:0;right:0;z-index:300;background:linear-gradient(135deg,rgba(180,45,30,.97),rgba(120,20,10,.97));backdrop-filter:blur(8px);transform:translateY(100%);transition:transform .45s cubic-bezier(.22,.68,0,1.2);border-top:1px solid rgba(255,120,100,.3);}
+#corsWarn.show{transform:translateY(0);}
+.cw-in{max-width:860px;margin:0 auto;padding:1.1rem 1.5rem;display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:1.1rem;}
+.cw-icon{font-size:1.5rem;padding-top:.1rem;}
+.cw-title{font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.12em;color:#fff;margin-bottom:.3rem;}
+.cw-body{font-family:'Space Mono',monospace;font-size:.56rem;line-height:1.75;color:rgba(255,220,210,.85);}
+.cw-cmd{display:inline-block;background:rgba(0,0,0,.45);border:1px solid rgba(255,150,120,.35);border-radius:2px;padding:.15rem .5rem;font-size:.65rem;color:#ffcfc0;margin:.1rem 0;}
+.vl-item.vl-blocked{ cursor:not-allowed !important; }
+.vl-item.vl-blocked:hover{ background:transparent !important; }
+/* cors badge in voice panel */
+.cbadge{display:inline-flex;align-items:center;gap:.4rem;font-family:'Space Mono',monospace;font-size:.55rem;padding:.25rem .6rem;border-radius:2px;border:1px solid;text-transform:uppercase;margin-bottom:.9rem;}
+.cb-ok{background:rgba(93,188,188,.1);border-color:rgba(93,188,188,.35);color:var(--teal-l);}
+.cb-bad{background:rgba(192,57,43,.12);border-color:rgba(192,57,43,.4);color:#ff9080;}
+</style>
+</head>
+<body>
+
+<!-- CORS WARNING BANNER -->
+<div id="corsWarn">
+  <div class="cw-in">
+    <div class="cw-icon">⚠️</div>
+    <div>
+      <div class="cw-title">ElevenLabs requires a local server — you are opening the file directly</div>
+      <div class="cw-body">
+        Browsers block API calls from <code class="cw-cmd">file://</code> URLs (Origin: null). To use ElevenLabs voice, serve this file over <code class="cw-cmd">http://localhost</code> with one of these commands:<br><br>
+        <strong style="color:#fff;">Python 3:</strong> &nbsp;<code class="cw-cmd">python -m http.server 8080</code>&nbsp; then open &nbsp;<code class="cw-cmd">http://localhost:8080/chanda_v4.html</code><br>
+        <strong style="color:#fff;">Node.js:</strong> &nbsp;<code class="cw-cmd">npx serve .</code>&nbsp; then open the URL shown<br>
+        <strong style="color:#fff;">VS Code:</strong> &nbsp;Right-click the file → <em>Open with Live Server</em><br><br>
+        <span style="color:rgba(255,200,180,.7);">Web Speech API works fine without a server — no setup needed for the fallback voice.</span>
+      </div>
+    </div>
+    <button class="cw-x" onclick="$('corsWarn').classList.remove('show')">✕ Dismiss</button>
+  </div>
+</div>
+
+<!-- BG -->
+<div class="bg-wrap">
+  <svg class="bg-m1" viewBox="0 0 900 900" xmlns="http://www.w3.org/2000/svg"><g transform="translate(450,450)" stroke="#c9a227" fill="none"><circle r="420" stroke-width=".4"/><circle r="360" stroke-width=".25"/><circle r="300" stroke-width=".4"/><circle r="240" stroke-width=".25"/><circle r="180" stroke-width=".4"/><circle r="120" stroke-width=".25"/><circle r="60" stroke-width=".4"/><g stroke-width=".3"><line x1="0" y1="-420" x2="0" y2="420"/><line x1="-420" y1="0" x2="420" y2="0"/><line x1="-297" y1="-297" x2="297" y2="297"/><line x1="297" y1="-297" x2="-297" y2="297"/><line x1="-160" y1="-386" x2="160" y2="386"/><line x1="160" y1="-386" x2="-160" y2="386"/><line x1="-386" y1="-160" x2="386" y2="160"/><line x1="386" y1="-160" x2="-386" y2="160"/></g><g fill="#c9a227" opacity=".3"><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(0)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(22.5)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(45)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(67.5)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(90)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(112.5)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(135)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(157.5)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(180)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(202.5)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(225)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(247.5)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(270)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(292.5)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(315)"/><ellipse cx="0" cy="-310" rx="20" ry="62" transform="rotate(337.5)"/></g><polygon points="0,-200 173,100 -173,100" stroke-width=".3" opacity=".5"/><polygon points="0,200 173,-100 -173,-100" stroke-width=".3" opacity=".5"/></g></svg>
+  <svg class="bg-m2" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg"><g transform="translate(300,300)" stroke="#e8891a" fill="none"><circle r="280" stroke-width=".3"/><circle r="200" stroke-width=".5"/><circle r="120" stroke-width=".3"/><g stroke-width=".4"><line x1="0" y1="-280" x2="0" y2="280"/><line x1="-280" y1="0" x2="280" y2="0"/><line x1="-198" y1="-198" x2="198" y2="198"/><line x1="198" y1="-198" x2="-198" y2="198"/></g></g></svg>
+  <div class="bg-vig"></div>
+</div>
+<div class="grain"></div>
+
+<!-- LOAD OVERLAY -->
+<div id="loadOv">
+  <div class="lo-om">ॐ</div>
+  <div class="lo-title">Generating Recitation</div>
+  <div class="lo-step" id="loStep">Initialising…</div>
+  <div class="lo-bar"><div class="lo-fill" id="loFill"></div></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <span class="om">ॐ</span>
+  <h1 class="site-title">CHANDA</h1>
+  <div class="site-deva">छन्द — Melodic Constrained Sanskrit Recitation</div>
+  <p class="site-sub">Human Voice · Metrical Structure · Rāga Melody · Vedic Accent · AI Analysis</p>
+  <div class="div-line"><span style="color:var(--saffron);font-size:1.3rem;">❧</span></div>
+</header>
+
+<!-- NAV -->
+<nav class="main-nav">
+  <button class="mnb active"  onclick="showSec('recite',this)">🎵 Recite</button>
+  <button class="mnb"         onclick="showSec('voice',this)">🎙️ Voice Engine</button>
+  <button class="mnb"         onclick="showSec('analyse',this)">📊 Analyse</button>
+  <button class="mnb"         onclick="showSec('compose',this)">✍️ Compose</button>
+  <button class="mnb"         onclick="showSec('compare',this)">⚖️ Compare</button>
+  <button class="mnb"         onclick="showSec('export',this)">🎴 Export</button>
+</nav>
+
+<!-- ══════════════ RECITE ══════════════ -->
+<section class="sp active" id="sec-recite">
+<div class="ag">
+  <div>
+    <div class="panel">
+      <div class="phd">📜 Sanskrit Verse</div>
+      <div class="pc" id="presetChips"></div>
+      <span class="fl">Devanāgarī Input</span>
+      <textarea class="deva-ta" id="verseInput" placeholder="यहाँ संस्कृत श्लोक लिखें…" oninput="onVerseChange()"></textarea>
+      <br><br>
+      <span class="fl">IAST Transliteration (used for voice synthesis)</span>
+      <textarea class="iast-ta" id="iastOut" readonly placeholder="Auto-generated…"></textarea>
+    </div>
+    <div class="panel">
+      <div class="phd">🎛️ Parameters</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.1rem;">
+        <div><span class="fl">Chanda (Metre)</span><div class="sel-w"><select id="chandaSel" onchange="updateCards()"></select></div></div>
+        <div><span class="fl">Rāga (Melody)</span><div class="sel-w"><select id="ragaSel" onchange="updateCards()"></select></div></div>
+      </div>
+      <div class="sl-grid">
+        <div class="slg"><label>Tempo <em id="sv-t">72</em> BPM</label><input type="range" id="sl-t" min="40" max="160" value="72" oninput="$('sv-t').textContent=this.value"></div>
+        <div class="slg"><label>Base Pitch <em id="sv-p">C3</em></label><input type="range" id="sl-p" min="0" max="11" value="0" oninput="$('sv-p').textContent=NOTES[this.value]+'3'"></div>
+        <div class="slg"><label>Gamaka <em id="sv-g">50</em>%</label><input type="range" id="sl-g" min="0" max="100" value="50" oninput="$('sv-g').textContent=this.value"></div>
+        <div class="slg"><label>Reverb <em id="sv-r">30</em>%</label><input type="range" id="sl-r" min="0" max="100" value="30" oninput="$('sv-r').textContent=this.value"></div>
+        <div class="slg"><label>Drone Mix <em id="sv-d">40</em>%</label><input type="range" id="sl-d" min="0" max="100" value="40" oninput="$('sv-d').textContent=this.value"></div>
+        <div class="slg"><label>Voice Mix <em id="sv-v">80</em>%</label><input type="range" id="sl-v" min="0" max="100" value="80" oninput="$('sv-v').textContent=this.value"></div>
+      </div>
+      <button class="btn-primary" id="genBtn" onclick="generate()">❧ &nbsp; Generate Melodic Recitation &nbsp; ❧</button>
+    </div>
+    <div class="panel">
+      <div class="phd">🔊 Audio Output</div>
+      <div class="stbar"><div class="sd" id="stDot"></div><span id="stTxt">Configure voice engine then generate recitation</span></div>
+      <div style="margin-bottom:.9rem;" id="vmBadgeWrap"></div>
+      <span class="fl">Syllable Recitation Feed</span>
+      <div class="rf" id="recitFeed"><span style="color:var(--muted);font-style:italic;font-size:.85rem;">Syllables will appear here during recitation…</span></div>
+      <div class="spec-wrap"><canvas id="specCanvas" height="75"></canvas><div class="spec-lbl">Spectral Analyser</div></div>
+      <div class="wc-wrap"><canvas id="waveCanvas" height="52"></canvas></div>
+      <div class="pb-bar">
+        <button class="play-btn" id="playBtn" onclick="togglePlay()" disabled><span id="playIcon">▶</span><div class="rip"></div></button>
+        <div class="prog-col">
+          <div class="prog-bg" onclick="seekAudio(event)"><div class="prog-fill" id="progFill"></div></div>
+          <div class="prog-time"><span id="curTime">0:00</span> / <span id="totTime">0:00</span></div>
+        </div>
+        <button class="btn-ghost" id="dlBtn" onclick="dlAudio()" disabled>↓ WAV</button>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel"><div class="phd">🌀 Live Svara Orbit</div><div class="orbit-wrap"><canvas id="orbitCanvas" height="220"></canvas></div><div id="activeSvara" style="text-align:center;font-family:'Noto Sans Devanagari',serif;font-size:1.35rem;color:var(--saffron);min-height:1.5rem;text-shadow:0 0 20px var(--glowh);margin-top:.4rem;"></div></div>
+    <div class="panel"><div class="phd">🎼 Rāga</div><div class="ic"><div class="ic-t" id="rc-n">—</div><div class="ic-d" id="rc-d">—</div><div class="ic-p" id="rc-p">Select a Rāga</div><div class="tag-row" id="rc-s"></div></div></div>
+    <div class="panel"><div class="phd">📏 Chanda</div><div class="ic"><div class="ic-t" id="cc-n">—</div><div class="ic-d" id="cc-d">—</div><div class="ic-p" id="cc-p">Select a Chanda</div><div style="font-family:'Space Mono',monospace;font-size:.56rem;color:var(--muted);word-break:break-all;line-height:1.9;" id="cc-pat">—</div></div></div>
+    <div class="panel"><div class="phd">🎹 22-Shruti Keyboard</div><p style="font-size:.78rem;font-style:italic;color:var(--muted);margin-bottom:.85rem;line-height:1.6;">Indian microtonal system — 22 shrutis per octave. Click to hear. Active Rāga svaras are highlighted.</p><div class="shruti-wrap"><div class="shruti-keys" id="shrutiKeys"></div></div></div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════════ VOICE ENGINE ══════════════ -->
+<section class="sp" id="sec-voice">
+<div class="ag">
+  <div>
+    <!-- ── ELEVENLABS ── -->
+    <div class="ve-panel">
+      <div class="phd">🎙️ Voice Engine</div>
+      <div id="corsBadge" class="cbadge cb-ok">● Served via localhost — ElevenLabs ready</div>
+      <p style="font-size:.85rem;font-style:italic;color:var(--muted);line-height:1.7;margin-bottom:1.3rem;">
+        Enter your ElevenLabs API key for premium neural voice. Without a key the Web Speech API is used automatically — works immediately in any browser with no setup.
+      </p>
+
+      <!-- ElevenLabs row -->
+      <div class="api-row" id="row-11">
+        <span class="tier-badge t1">Premium</span>
+        <div style="flex:1;">
+          <div class="tier-name">ElevenLabs Neural Voice</div>
+          <div class="tier-sub">eleven_multilingual_v2 · Best Sanskrit pronunciation quality</div>
+        </div>
+        <span class="tier-status ts-none" id="ts-11">No Key</span>
+      </div>
+
+      <!-- Key input -->
+      <div class="key-row two" style="margin:.6rem 0 .5rem;">
+        <input class="api-key-in" type="password" id="key-11" placeholder="Paste ElevenLabs API Key here…" oninput="onKeyChange()">
+        <button class="btn-sm" onclick="testEL()">▶ Test</button>
+      </div>
+      <div style="font-family:'Space Mono',monospace;font-size:.54rem;color:var(--muted);margin-bottom:.8rem;">
+        Get free key → <strong style="color:var(--saffron)">elevenlabs.io</strong> · Free tier: 10,000 chars/month · No credit card needed
+      </div>
+
+      <!-- FREE TIER IMPORTANT NOTE -->
+      <div style="background:rgba(232,137,26,.08);border:1px solid rgba(232,137,26,.35);border-radius:2px;padding:.75rem 1rem;margin-bottom:1rem;">
+        <div style="font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.1em;color:var(--saffron);margin-bottom:.4rem;">⚠ Free Tier: You must use your own voice</div>
+        <div style="font-family:'Space Mono',monospace;font-size:.54rem;color:var(--muted);line-height:1.75;">
+          Free accounts <strong style="color:var(--parch)">cannot use library/pre-made voices</strong> via API.<br>
+          You must create your own voice first:<br><br>
+          1. Go to <strong style="color:var(--saffron)">elevenlabs.io</strong> → Sign in<br>
+          2. Click <strong style="color:var(--parch)">Voices</strong> → <strong style="color:var(--parch)">Add a new voice</strong><br>
+          3. Choose <strong style="color:var(--parch)">Instant Voice Clone</strong> → record 1 min of your voice<br>
+          &nbsp;&nbsp;&nbsp;<em style="color:rgba(122,106,80,.8)">— OR —</em><br>
+          3. Choose <strong style="color:var(--parch)">Voice Design</strong> → generate a synthetic voice (free)<br>
+          4. Save it → then click <strong style="color:var(--parch)">↻ Load My Voices</strong> below<br><br>
+          <span style="color:#a0d890;">✓ Your created/cloned voices will work on free tier via API</span>
+        </div>
+      </div>
+
+      <!-- Voice picker -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
+        <span class="fl" style="margin:0;">My Voices <span style="color:var(--muted);font-weight:normal;">(created/cloned only)</span></span>
+        <button class="btn-sm" id="fetchVoicesBtn" onclick="fetchELVoices()" disabled>↻ Load My Voices</button>
+      </div>
+      <div class="voice-list" id="voiceList">
+        <div style="padding:.7rem;font-family:'Space Mono',monospace;font-size:.58rem;color:var(--muted);font-style:italic;">Enter your API key and click "Load My Voices".</div>
+      </div>
+      <input type="hidden" id="selectedVoiceId" value="">
+      <div id="selectedVoiceName" style="font-family:'Space Mono',monospace;font-size:.58rem;color:var(--muted);margin-bottom:.5rem;min-height:1.2em;"></div>
+
+      <!-- Web Speech row -->
+      <div class="api-row on" id="row-web" style="margin-top:.8rem;">
+        <span class="tier-badge t2">Fallback</span>
+        <div style="flex:1;">
+          <div class="tier-name">Web Speech API</div>
+          <div class="tier-sub">Browser built-in · Zero setup · Works instantly</div>
+        </div>
+        <span class="tier-status ts-ready">Ready ✓</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:.5rem;margin:.5rem 0 .8rem;">
+        <div class="sel-w"><select id="webVoiceSel" style="font-size:.72rem;padding:.48rem 1.8rem .48rem .6rem;"></select></div>
+        <button class="btn-sm" onclick="testWeb()">▶ Test</button>
+      </div>
+
+      <!-- Active engine display -->
+      <div style="padding:.75rem 1rem;background:rgba(0,0,0,.3);border:1px solid rgba(201,162,39,.15);border-radius:2px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-family:'Space Mono',monospace;font-size:.57rem;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;">Active Engine</span>
+        <span id="activeTierDisp" class="vm-badge vm-web">🌐 Web Speech API</span>
+      </div>
+
+      <div class="vs-bar"><div class="vsd" id="vstDot"></div><span id="vstTxt">Ready</span></div>
+    </div>
+
+    <!-- ── VOCAL STYLES ── -->
+    <div class="panel">
+      <div class="phd">🎭 Vocal Style</div>
+      <div class="vs-cards" id="vsCards">
+        <div class="vsc active" data-s="chant"    onclick="setStyle('chant',this)"><span class="vsc-icon">🪘</span><div class="vsc-name">Chanting</div><div class="vsc-desc">Devotional temple recitation. Slow, resonant, held syllables over drone bed.</div></div>
+        <div class="vsc"        data-s="syllabic" onclick="setStyle('syllabic',this)"><span class="vsc-icon">🔤</span><div class="vsc-name">Syllabic</div><div class="vsc-desc">Clear word-by-word enunciation. Guru/Laghu timing enforced. Pedagogical.</div></div>
+        <div class="vsc"        data-s="melodic"  onclick="setStyle('melodic',this)"><span class="vsc-icon">🎵</span><div class="vsc-name">Melodic</div><div class="vsc-desc">Pitch-mapped to Rāga svaras. Voice follows the melodic arc of the Rāga.</div></div>
+        <div class="vsc"        data-s="vedic"    onclick="setStyle('vedic',this)"><span class="vsc-icon">📿</span><div class="vsc-name">Vedic Monotone</div><div class="vsc-desc">Classical Ṛg Veda recitation. Flat with Udātta/Anudātta accent shifts only.</div></div>
+      </div>
+      <div id="styleInfo" style="font-family:'Space Mono',monospace;font-size:.55rem;letter-spacing:.08em;color:var(--muted);padding:.6rem .8rem;background:rgba(0,0,0,.3);border:1px solid rgba(201,162,39,.12);border-radius:2px;"></div>
+    </div>
+
+    <!-- ── VOICE TEST ── -->
+    <div class="panel">
+      <div class="phd">🔬 Voice Test</div>
+      <div class="vwave"><canvas id="voiceCanvas" height="80"></canvas><div class="vwave-lbl">Voice Waveform</div><div class="vpip" id="voicePip"></div></div>
+      <div style="display:flex;gap:.7rem;flex-wrap:wrap;">
+        <button class="btn-ghost" onclick="testFull()">▶ Preview Verse</button>
+        <button class="btn-ghost" onclick="testPhrase('Om namah shivaya, om bhur bhuvah svah')">🧪 Test Sanskrit</button>
+        <button class="btn-ghost" onclick="stopAll()">■ Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <div class="phd">📖 How It Works</div>
+      <div class="ic"><div class="ic-t">ElevenLabs</div><div class="ic-p">The IAST romanisation of your verse is sent to the <code style="color:var(--saffron);font-size:.8rem;">eleven_multilingual_v2</code> model. This model handles Sanskrit phonemes correctly when written in Latin script. The resulting MP3 is decoded and mixed with the instrumental bed.</div><div class="tag-row"><span class="tag">Multilingual v2</span><span class="tag">IAST input</span><span class="tag">MP3 → WAV mix</span></div></div>
+      <div class="ic"><div class="ic-t">Web Speech API</div><div class="ic-p">Uses your browser's built-in TTS with preference for Hindi/Indian voices (which handle Sanskrit phonemes well). Plays in parallel with the tanpura drone and melodic bed. Works on all modern browsers.</div><div class="tag-row"><span class="tag tl">Zero setup</span><span class="tag tl">Hindi voice priority</span></div></div>
+      <div class="ic"><div class="ic-t">Text Preparation</div><div class="ic-p">Devanāgarī is transliterated to IAST before sending to any voice engine. Chanting style adds pauses at verse breaks. Melodic style wraps words in SSML pitch tags. Vedic style uses flat pitch with accent markers only.</div></div>
+    </div>
+    <div class="panel">
+      <div class="phd">🎭 Style Guide</div>
+      <div class="ic"><div class="ic-t">Chanting 🪘</div><div class="ic-p">Rate 0.68×. Pauses inserted at ।॥. High reverb. Best for mantras and stotras.</div></div>
+      <div class="ic"><div class="ic-t">Syllabic 🔤</div><div class="ic-p">Rate 0.52×. Each word isolated. Duration matches Guru/Laghu mātrā ratio. Best for teaching.</div></div>
+      <div class="ic"><div class="ic-t">Melodic 🎵</div><div class="ic-p">Rate 0.78×. SSML pitch maps words to Rāga frequencies. Most musically expressive.</div></div>
+      <div class="ic"><div class="ic-t">Vedic Monotone 📿</div><div class="ic-p">Rate 0.62×. Flat with ±2 semitone Udātta/Anudātta shifts. Authentic Vedic style.</div></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════════ ANALYSE ══════════════ -->
+<section class="sp" id="sec-analyse">
+<div class="ag">
+  <div>
+    <div class="panel">
+      <div class="phd">🔍 Metrical Analysis</div>
+      <div class="stats-g"><div class="sc"><div class="sc-l">Syllables</div><div class="sc-v" id="sa-s">—</div></div><div class="sc"><div class="sc-l">Guru</div><div class="sc-v" id="sa-g">—</div></div><div class="sc"><div class="sc-l">Laghu</div><div class="sc-v" id="sa-l">—</div></div><div class="sc"><div class="sc-l">Metre</div><div class="sc-v" id="sa-m" style="font-size:.88rem;">—</div></div></div>
+      <div style="display:flex;gap:1.2rem;margin-bottom:.8rem;flex-wrap:wrap;font-family:'Space Mono',monospace;font-size:.55rem;color:var(--muted);">
+        <span>■ <span style="color:var(--saffron)">Guru</span></span><span>■ <span style="color:var(--teal-l)">Laghu</span></span>
+        <span style="margin-left:.6rem;">॒ Udātta &nbsp;॓ Anudātta &nbsp;᳡ Svarita</span>
+      </div>
+      <div class="syl-row" id="sylRow"></div>
+    </div>
+    <div class="panel"><div class="phd">📈 Pitch Contour</div><div class="spec-wrap"><canvas id="pitchCanvas" height="110"></canvas></div></div>
+    <div class="panel">
+      <div class="phd">🤖 AI Scholarly Analysis</div>
+      <button class="btn-ghost" style="margin-bottom:.9rem;" onclick="runAI('analyse')" id="aiBtn">▶ Run Analysis</button>
+      <div class="ai-bubble" id="aiBubble"><div class="ai-badge">Claude AI</div><span style="color:var(--muted);font-style:italic;">Click to get a scholarly breakdown — metre, meaning, Rāga suitability, and recitation guidance.</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="phd">📚 Theory</div>
+      <div class="ic"><div class="ic-t">Svara Trayam</div><div class="ic-d">स्वर त्रयम्</div><div class="ic-p">Three Vedic tonal accents: Udātta (raised), Anudātta (depressed), Svarita (falling).</div><div class="tag-row"><span class="tag">Udātta ↑</span><span class="tag tl">Anudātta ↓</span><span class="tag">Svarita ↘</span></div></div>
+      <div class="ic" style="margin-top:.8rem;"><div class="ic-t">Mātrā System</div><div class="ic-d">मात्रा</div><div class="ic-p">Laghu = 1 mātrā. Guru = 2 mātrās. This ratio governs note duration in all synthesis.</div><div class="tag-row"><span class="tag">Laghu = 1×</span><span class="tag">Guru = 2×</span></div></div>
+    </div>
+    <div class="panel"><div class="phd">🌐 Rāga–Chanda Affinity</div><table class="aff-table" id="affTable"></table></div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════════ COMPOSE ══════════════ -->
+<section class="sp" id="sec-compose">
+<div class="ag">
+  <div>
+    <div class="panel">
+      <div class="phd">✍️ Guided Metre Composer</div>
+      <p style="font-size:.85rem;font-style:italic;color:var(--muted);line-height:1.7;margin-bottom:1.1rem;">Select a template, click cells to toggle Guru/Laghu, write your verse, send to Reciter.</p>
+      <span class="fl">Metrical Template</span>
+      <div class="comp-grid" id="compTemplates"></div>
+      <span class="fl">Pattern — click to toggle</span>
+      <div class="comp-cells" id="compCells"></div>
+      <div id="compValid" style="font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.1em;margin-bottom:.9rem;"></div>
+      <span class="fl">Your Verse</span>
+      <textarea class="deva-ta" id="compVerse" placeholder="अपना श्लोक यहाँ लिखें…" rows="3" style="margin-bottom:.8rem;"></textarea>
+      <button class="btn-primary" onclick="sendToRecite()">Send to Reciter ❧</button>
+    </div>
+  </div>
+  <div>
+    <div class="panel"><div class="phd">💡 Guide</div><div id="compGuide" style="font-size:.85rem;line-height:1.8;color:var(--muted);"></div></div>
+    <div class="panel"><div class="phd">🤖 AI Verse Assistant</div><button class="btn-ghost" style="margin-bottom:.8rem;" onclick="runAI('compose')">▶ Suggest a Verse</button><div class="ai-bubble" id="aiBubbleC"><div class="ai-badge">Claude AI</div><span style="color:var(--muted);font-style:italic;">AI will suggest a verse fitting your selected metre.</span></div></div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════════ COMPARE ══════════════ -->
+<section class="sp" id="sec-compare">
+<div style="max-width:1280px;margin:0 auto;padding:2rem 1.5rem 4rem;">
+  <div class="panel">
+    <div class="phd">⚖️ Rāga Comparison</div>
+    <p style="font-size:.85rem;font-style:italic;color:var(--muted);line-height:1.7;margin-bottom:1.3rem;">Render the same verse in two different Rāgas and compare the melodic character.</p>
+    <div class="cmp-cols">
+      <div class="cmp-col">
+        <div class="cmp-lbl">Rāga A</div>
+        <div class="sel-w" style="margin-bottom:.75rem;"><select id="cmpA" onchange="updateCmpCards()"></select></div>
+        <div id="cmpCardA" class="ic"></div>
+        <canvas id="cmpWaveA" height="50" style="width:100%;display:block;background:rgba(0,0,0,.4);border-radius:2px;margin-bottom:.65rem;"></canvas>
+        <button class="btn-ghost" style="width:100%;margin-bottom:.5rem;" onclick="genCmp('A')" id="cmpBtnA">▶ Render A</button>
+        <button class="play-btn" id="cmpPlayA" onclick="playCmp('A')" disabled style="width:42px;height:42px;font-size:1rem;">▶</button>
+      </div>
+      <div class="cmp-col">
+        <div class="cmp-lbl">Rāga B</div>
+        <div class="sel-w" style="margin-bottom:.75rem;"><select id="cmpB" onchange="updateCmpCards()"></select></div>
+        <div id="cmpCardB" class="ic"></div>
+        <canvas id="cmpWaveB" height="50" style="width:100%;display:block;background:rgba(0,0,0,.4);border-radius:2px;margin-bottom:.65rem;"></canvas>
+        <button class="btn-ghost" style="width:100%;margin-bottom:.5rem;" onclick="genCmp('B')" id="cmpBtnB">▶ Render B</button>
+        <button class="play-btn" id="cmpPlayB" onclick="playCmp('B')" disabled style="width:42px;height:42px;font-size:1rem;">▶</button>
+      </div>
+    </div>
+  </div>
+  <div class="panel"><div class="phd">🤖 AI Compare</div><button class="btn-ghost" style="margin-bottom:.8rem;" onclick="runAI('compare')">▶ Compare with AI</button><div class="ai-bubble" id="aiBubbleCmp"><div class="ai-badge">Claude AI</div><span style="color:var(--muted);font-style:italic;">AI will explain the musical and emotional differences.</span></div></div>
+</div>
+</section>
+
+<!-- ══════════════ EXPORT ══════════════ -->
+<section class="sp" id="sec-export">
+<div style="max-width:900px;margin:0 auto;padding:2rem 1.5rem 4rem;">
+  <div class="panel">
+    <div class="phd">🎴 Verse Card</div>
+    <div id="exportCard"><span class="ec-om">ॐ</span><div class="ec-v" id="ec-v">—</div><div class="ec-i" id="ec-i">—</div><div class="ec-meta" id="ec-m"></div><div class="ec-foot">CHANDA · Sanskrit Melodic Recitation · छन्द</div></div>
+    <div style="display:flex;gap:1rem;margin-top:1.1rem;flex-wrap:wrap;">
+      <button class="btn-primary" style="flex:1;" onclick="exportCard()">↓ Save / Print</button>
+      <button class="btn-ghost" onclick="refreshCard()">↺ Refresh</button>
+    </div>
+  </div>
+  <div class="panel"><div class="phd">📋 Technical Documentation</div><div id="docSec" style="font-size:.87rem;line-height:1.82;color:var(--muted);"></div></div>
+</div>
+</section>
+
+<footer>CHANDA v4 · IKS Hackathon · Sanskrit Melodic Recitation · छन्द · ElevenLabs / Web Speech API</footer>
+
+<script>
+// ═══════════════════════════════════════════════
+//  CONSTANTS
+// ═══════════════════════════════════════════════
+const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const $=id=>document.getElementById(id);
+
+const PRESETS=[
+  {name:"Gāyatrī",   deva:"ॐ भूर्भुवः स्वः। तत्सवितुर्वरेण्यं । भर्गो देवस्य धीमहि। धियो यो नः प्रचोदयात्॥",  iast:"Oṃ Bhūrbhuvaḥ Svaḥ | Tatsaviturvareṇyaṃ | Bhargo Devasya Dhīmahi | Dhiyo Yo Naḥ Pracodayāt",  chanda:"gayatri",     raga:"bhairav"},
+  {name:"Śānti",     deva:"ॐ सह नाववतु। सह नौ भुनक्तु। सह वीर्यं करवावहै॥",                                   iast:"Oṃ Saha Nāvavatu | Saha Nau Bhunaktu | Saha Vīryaṃ Karavāvahai",                            chanda:"anushtubh",   raga:"yaman"},
+  {name:"Hanumān",   deva:"मनोजवं मारुततुल्यवेगं जितेन्द्रियं बुद्धिमतां वरिष्ठम्",                           iast:"Manojavāṃ Mārutatulyavegaṃ Jitendriyaṃ Buddhimatāṃ Variṣṭham",                              chanda:"vasantatilaka",raga:"bhimpalasi"},
+  {name:"Vandanā",   deva:"शुक्लाम्बरधरं विष्णुं शशिवर्णं चतुर्भुजम्। प्रसन्नवदनं ध्यायेत् सर्वविघ्नोपशान्तये॥", iast:"Śuklāmbaradharaṃ Viṣṇuṃ Śaśivarṇaṃ Caturbhujam | Prasannavadanaṃ Dhyāyet Sarvavighnopaśāntaye",chanda:"anushtubh",raga:"bhairavi"},
+  {name:"Durgā",     deva:"या देवी सर्वभूतेषु शक्तिरूपेण संस्थिता। नमस्तस्यै नमस्तस्यै नमस्तस्यै नमो नमः॥",  iast:"Yā Devī Sarvabhūteṣu Śaktirūpeṇa Saṃsthitā | Namastasyai Namastasyai Namastasyai Namo Namaḥ",chanda:"indravajra",  raga:"deshkar"},
+];
+
+const CHANDAS={
+  gayatri:      {name:"Gāyatrī",      deva:"गायत्री",    syl:24,guruDur:1.8,laghuDur:1.0,desc:"Sacred 24-syllable Vedic metre. Three pādas of 8 syllables each.",pattern:"L G L L G L G G · L G L L G L G G · L G L L G L G G"},
+  anushtubh:    {name:"Anuṣṭubh",     deva:"अनुष्टुभ्",  syl:32,guruDur:1.6,laghuDur:1.0,desc:"Epic śloka metre. Four pādas of 8 syllables. Mahābhārata and Rāmāyaṇa.",pattern:"L L G L L L G G · L L G L G L G G · L L G L L L G G · L L G L G L G G"},
+  vasantatilaka:{name:"Vasantatilakā",deva:"वसन्ततिलका",syl:14,guruDur:2.0,laghuDur:1.0,desc:"14-syllable lyric metre for devotional Kāvya.",pattern:"G G L L L G L L G G L L G G"},
+  indravajra:   {name:"Indravajrā",   deva:"इन्द्रवज्रा",syl:11,guruDur:2.0,laghuDur:1.0,desc:"11-syllable metre of noble force.",pattern:"G G L G G L L G L G G"},
+  mandakranta:  {name:"Mandākrāntā", deva:"मन्दाक्रान्ता",syl:17,guruDur:2.2,laghuDur:1.0,desc:"17-syllable metre of slow grandeur. Kālidāsa's favourite.",pattern:"G G G G L L L L L G G L G G L G G"},
+  totak:        {name:"Ṭoṭaka",      deva:"टोटक",       syl:12,guruDur:1.5,laghuDur:1.0,desc:"12-syllable rapid devotional metre.",pattern:"L L G L L G L L G L L G"},
+};
+
+const RAGAS={
+  bhairavi: {name:"Bhairavī",   deva:"भैरवी",  scale:[0,1,3,5,7,8,10],svaras:["Sa","Re♭","Ga♭","Ma","Pa","Dha♭","Ni♭"],time:"Dawn",    mood:"Karuṇa",  desc:"Devotional pathos. Komal svaras.",color:"#7fc8c8"},
+  yaman:    {name:"Yaman",      deva:"यमन",    scale:[0,2,4,6,7,9,11],svaras:["Sa","Re","Ga","Ma♯","Pa","Dha","Ni"],   time:"Evening", mood:"Śṛṅgāra", desc:"Luminous romance. Teevra Madhyama.",color:"#f0d060"},
+  bhairav:  {name:"Bhairav",    deva:"भैरव",   scale:[0,1,4,5,7,8,11],svaras:["Sa","Re♭","Ga","Ma","Pa","Dha♭","Ni"], time:"Dawn",    mood:"Adbhuta", desc:"Majesty of Śiva. Immense gravity.",color:"#e8891a"},
+  bhimpalasi:{name:"Bhīmpalāsī",deva:"भीमपलासी",scale:[0,2,3,5,7,9,10],svaras:["Sa","Re","Ga♭","Ma","Pa","Dha","Ni♭"],time:"Afternoon",mood:"Bhakti",  desc:"Tender devotion. Intimate warmth.",color:"#c8a0e0"},
+  deshkar:  {name:"Deśakāra",   deva:"देशकार", scale:[0,2,4,7,9],     svaras:["Sa","Re","Ga","Pa","Dha"],             time:"Morning", mood:"Prasanna", desc:"Bright joy. Pentatonic clarity.",color:"#a0d890"},
+  kafi:     {name:"Kāfī",       deva:"काफी",   scale:[0,2,3,5,7,9,10],svaras:["Sa","Re","Ga♭","Ma","Pa","Dha","Ni♭"], time:"Night",   mood:"Śṛṅgāra", desc:"Intimate night longing.",color:"#e890a0"},
+};
+
+const SHRUTIS=[{n:"Sa",c:"sa"},{n:"r₁",c:"komal"},{n:"r₂",c:"komal"},{n:"r₃",c:"komal"},{n:"R",c:"shuddh"},{n:"G₁",c:"komal"},{n:"G₂",c:"komal"},{n:"g₃",c:"komal"},{n:"G",c:"shuddh"},{n:"m₁",c:"shuddh"},{n:"m₂",c:"shuddh"},{n:"M₁",c:"tivra"},{n:"M₂",c:"tivra"},{n:"P",c:"sa"},{n:"d₁",c:"komal"},{n:"d₂",c:"komal"},{n:"d₃",c:"komal"},{n:"D",c:"shuddh"},{n:"n₁",c:"komal"},{n:"n₂",c:"komal"},{n:"N",c:"shuddh"},{n:"Ṡ",c:"sa"}];
+const SHRUTI_RATIOS=[1,256/243,16/15,10/9,9/8,32/27,6/5,5/4,81/64,4/3,27/20,45/32,64/45,3/2,128/81,8/5,5/3,27/16,16/9,9/5,15/8,243/128];
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let audioCtx=null, audioBuffer=null, sourceNode=null;
+let isPlaying=false, startTime=0, pauseOffset=0, rafId=null;
+let syllableData=[], pitchSeq=[], noteTimings=[];
+let analyserNode=null, specRafId=null;
+let orbitRafId=null, orbitNote=-1;
+const orbitParts=[];
+let cmpBufA=null,cmpBufB=null,cmpSrcA=null,cmpSrcB=null;
+let vocalStyle='chant';
+let useEL=false; // true when ElevenLabs key is valid
+let elVoices=[]; // fetched EL voices
+let voiceCanvasRaf=null;
+let compChandaKey='gayatri', compPattern=[];
+const synth=window.speechSynthesis;
+
+// ═══════════════════════════════════════════════
+//  TRANSLITERATION  (Devanagari → phonetic Roman for TTS)
+// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════
+//  SYLLABLE PARSER
+// ═══════════════════════════════════════════════
+function tokenise(text){
+  const words=text.replace(/[।॥ॐ\n\r]/g,' ').trim().split(/\s+/).filter(Boolean);
+  const s=[];
+  words.forEach(w=>{let i=0;while(i<w.length){s.push(w.slice(i,Math.min(i+2,w.length)));i+=2;}});
+  return s;
+}
+const LONG_RE=/[आईऊएऐओऔाीूेैोौंः]/;
+function isGuru(s){return LONG_RE.test(s);}
+function assignAccents(syls){
+  const t=syls.map(isGuru);
+  return syls.map((_,i)=>{
+    if(i>0&&t[i-1]&&!t[i]) return 'svarita';
+    if(t[i]&&i%2===0) return 'udatta';
+    if(!t[i]) return 'anudatta';
+    return 'none';
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+function init(){
+  // Preset chips
+  const pc=$('presetChips');
+  PRESETS.forEach(p=>{
+    const b=document.createElement('button');b.className='pchip';b.textContent=p.name;
+    b.onclick=()=>{document.querySelectorAll('.pchip').forEach(x=>x.classList.remove('active'));b.classList.add('active');loadPreset(p);};
+    pc.appendChild(b);
+  });
+
+  // Selects
+  Object.entries(CHANDAS).forEach(([k,v])=>{
+    ['chandaSel'].forEach(id=>{const o=document.createElement('option');o.value=k;o.textContent=`${v.name} — ${v.deva}`;$(id).appendChild(o);});
+  });
+  Object.entries(RAGAS).forEach(([k,v])=>{
+    ['ragaSel','cmpA','cmpB'].forEach(id=>{const s=$(id);if(!s)return;const o=document.createElement('option');o.value=k;o.textContent=`${v.name} — ${v.deva}`;s.appendChild(o);});
+  });
+  $('chandaSel').addEventListener('change',updateCards);
+  $('ragaSel').addEventListener('change',updateCards);
+  $('cmpA').value='bhairavi'; $('cmpB').value='yaman';
+
+  // Web voices
+  loadWebVoices(); synth.onvoiceschanged=loadWebVoices;
+
+  // Shruti
+  buildShruti();
+
+  // Composer
+  buildComposerTemplates();
+
+  // Affinity
+  buildAffTable();
+
+  // Doc
+  buildDoc();
+
+  // Detect CORS / file:// environment
+  detectCORS();
+
+  // Default vocal style info
+  updateStyleInfo();
+
+  // Boot preset
+  loadPreset(PRESETS[0]);
+  document.querySelectorAll('.pchip')[0].classList.add('active');
+  startOrbit();
+  updateCmpCards();
+}
+
+function loadPreset(p){
+  $('verseInput').value=p.deva;
+  // Regenerate IAST using the proper transliterator
+  try{ $('iastOut').value=toIAST(p.deva); }
+  catch(e){ $('iastOut').value=p.iast; } // fallback to stored
+  $('chandaSel').value=p.chanda;
+  $('ragaSel').value=p.raga;
+  updateCards(); parseVerse();
+}
+
+function showSec(id,btn){
+  document.querySelectorAll('.sp').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.mnb').forEach(b=>b.classList.remove('active'));
+  $('sec-'+id).classList.add('active'); btn.classList.add('active');
+  if(id==='analyse') refreshAnalysis();
+  if(id==='export') refreshCard();
+}
+
+// ═══════════════════════════════════════════════
+//  ELEVENLABS — FIXED
+// ═══════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════
+//  CORS DETECTION
+// ═══════════════════════════════════════════════
+function detectCORS(){
+  const isFile = location.protocol === 'file:';
+  const isLocal = location.protocol === 'http:' || location.protocol === 'https:';
+  const badge = $('corsBadge');
+  const warn = $('corsWarn');
+
+  if(isFile){
+    // file:// — ElevenLabs will fail
+    if(badge){
+      badge.className='cbadge cb-bad';
+      badge.textContent='⚠ Opened as file:// — ElevenLabs blocked by browser CORS';
+    }
+    // Show banner after 1.2s
+    setTimeout(()=>{ if(warn) warn.classList.add('show'); }, 1200);
+  } else {
+    // http:// or https:// — all good
+    if(badge){
+      badge.className='cbadge cb-ok';
+      badge.textContent=`● Served via ${location.protocol}// — ElevenLabs ready`;
+    }
+  }
+  return !isFile;
+}
+
+// ═══════════════════════════════════════════════
+//  ELEVENLABS — FULLY FIXED
+// ═══════════════════════════════════════════════
+
+function onKeyChange(){
+  const key=$('key-11').value.trim();
+  useEL = key.length > 10;
+  $('ts-11').textContent = useEL ? 'Key Set ✓' : 'No Key';
+  $('ts-11').className = 'tier-status ' + (useEL ? 'ts-set' : 'ts-none');
+  $('row-11').classList.toggle('on', useEL);
+  $('row-web').classList.toggle('on', !useEL);
+  $('fetchVoicesBtn').disabled = !useEL;
+  $('activeTierDisp').textContent = useEL ? '🎙 ElevenLabs' : '🌐 Web Speech API';
+  $('activeTierDisp').className = 'vm-badge ' + (useEL ? 'vm-11' : 'vm-web');
+  const bw = $('vmBadgeWrap');
+  if(bw) bw.innerHTML = `<span class="vm-badge ${useEL?'vm-11':'vm-web'}">${useEL?'🎙 ElevenLabs':'🌐 Web Speech API'}</span>`;
+}
+
+// Check CORS before any EL call
+function corsOK(){
+  if(location.protocol === 'file:'){
+    setVS('err','⚠ CORS blocked — open via localhost. See the red banner below.');
+    $('corsWarn').classList.add('show');
+    return false;
+  }
+  return true;
+}
+
+// Fetch voices from account
+async function fetchELVoices(){
+  if(!corsOK()) return;
+  const key = $('key-11').value.trim();
+  if(!key){ setVS('err','Enter your API key first.'); return; }
+  setVS('act','Loading voices…');
+  try{
+    const res = await fetch('https://api.elevenlabs.io/v1/voices', {
+      method: 'GET',
+      headers: { 'xi-api-key': key, 'Accept': 'application/json' }
+    });
+    if(!res.ok){
+      const t = await res.text();
+      let msg = `Error ${res.status}`;
+      try{ const j=JSON.parse(t); msg = j.detail?.message || j.detail || msg; }catch(e){}
+      throw new Error(msg);
+    }
+    const data = await res.json();
+    elVoices = data.voices || [];
+    renderVoiceList(elVoices);
+    setVS('ok', `✓ Loaded ${elVoices.length} voices`);
+  } catch(e){
+    setVS('err', 'Failed: ' + e.message);
+    console.error('EL voices:', e);
+  }
+}
+
+function renderVoiceList(voices){
+  const list = $('voiceList'); list.innerHTML = '';
+  if(!voices.length){
+    list.innerHTML='<div style="padding:.7rem;font-family:\'Space Mono\',monospace;font-size:.58rem;color:var(--muted);">No voices found in your account.<br><br>Go to elevenlabs.io → Voices → Add a new voice → Voice Design (free) to create one.</div>';
+    return;
+  }
+
+  // Separate usable (cloned/generated/professional) from library (blocked on free)
+  // Categories that work on free tier: 'cloned', 'generated', 'professional'
+  // Categories blocked on free tier: 'premade' (library voices)
+  const usable = voices.filter(v => v.category !== 'premade');
+  const library = voices.filter(v => v.category === 'premade');
+
+  // Show count info
+  const info = document.createElement('div');
+  info.style.cssText = 'padding:.5rem .8rem;font-family:\'Space Mono\',monospace;font-size:.54rem;color:var(--muted);border-bottom:1px solid rgba(201,162,39,.1);';
+  if(usable.length > 0){
+    info.innerHTML = `<span style="color:#a0d890;">✓ ${usable.length} usable voice${usable.length>1?'s':''} (free tier)</span>${library.length>0?` &nbsp;·&nbsp; <span style="color:#ff9080;">${library.length} library voices (blocked on free)</span>`:''}`;
+  } else {
+    info.innerHTML = `<span style="color:#ff9080;">⚠ No usable voices found.</span> Create one at elevenlabs.io → Voices → Voice Design`;
+  }
+  list.appendChild(info);
+
+  // Render usable voices first
+  const allToRender = [...usable, ...library];
+
+  allToRender.forEach((v, idx)=>{
+    const isBlocked = v.category === 'premade';
+    const item = document.createElement('div');
+    item.className = 'vl-item' + (isBlocked ? ' vl-blocked' : '');
+    item.style.cssText = isBlocked ? 'opacity:.45;cursor:not-allowed;' : '';
+
+    const catLabel = {
+      cloned:'🎤 Cloned',
+      generated:'✨ Generated',
+      professional:'⭐ Professional',
+      premade:'📚 Library (free blocked)',
+    }[v.category] || v.category;
+
+    const accent = v.labels?.accent || '';
+    const gender = v.labels?.gender || '';
+    const desc = [accent, gender].filter(Boolean).join(' · ');
+
+    item.innerHTML = `
+      <div style="flex:1;">
+        <div class="vl-name" style="${isBlocked?'color:var(--muted)':''}">${v.name}</div>
+        <div class="vl-cat">${catLabel}${desc?' · '+desc:''}</div>
+      </div>
+      ${!isBlocked ? `<button class="vl-play" onclick="event.stopPropagation();previewELVoice('${v.voice_id}','${v.name}')">▶</button>` : '<span style="font-family:\'Space Mono\',monospace;font-size:.5rem;color:#ff9080;padding:.2rem .4rem;">BLOCKED</span>'}
+    `;
+
+    if(!isBlocked){
+      item.onclick = ()=>{
+        document.querySelectorAll('.vl-item').forEach(x=>x.classList.remove('sel'));
+        item.classList.add('sel');
+        $('selectedVoiceId').value = v.voice_id;
+        $('selectedVoiceName').textContent = `✓ Selected: ${v.name} — ${catLabel}`;
+        $('selectedVoiceName').style.color = '#a0d890';
+      };
+      // Auto-select first usable
+      if(!$('selectedVoiceId').value){
+        item.classList.add('sel');
+        $('selectedVoiceId').value = v.voice_id;
+        $('selectedVoiceName').textContent = `✓ Selected: ${v.name} — ${catLabel}`;
+        $('selectedVoiceName').style.color = '#a0d890';
+      }
+    }
+    list.appendChild(item);
+  });
+
+  // If only library voices exist, show how to fix
+  if(usable.length === 0){
+    const fix = document.createElement('div');
+    fix.style.cssText = 'padding:.75rem .8rem;font-family:\'Space Mono\',monospace;font-size:.55rem;color:var(--muted);line-height:1.8;border-top:1px solid rgba(201,162,39,.1);';
+    fix.innerHTML = `<strong style="color:var(--saffron);">How to get a free usable voice:</strong><br>
+1. Go to <strong style="color:var(--parch)">elevenlabs.io</strong> → Log in<br>
+2. Click <strong style="color:var(--parch)">Voices</strong> in the left menu<br>
+3. Click <strong style="color:var(--parch)">+ Add a new voice</strong><br>
+4. Select <strong style="color:var(--parch)">Voice Design</strong> (no recording needed, 100% free)<br>
+5. Adjust sliders → click <strong style="color:var(--parch)">Generate</strong> → Save<br>
+6. Come back here and click <strong style="color:var(--parch)">↻ Load My Voices</strong>`;
+    list.appendChild(fix);
+  }
+}
+
+async function previewELVoice(voiceId, name){
+  if(!corsOK()) return;
+  const key = $('key-11').value.trim();
+  setVS('act',`Previewing ${name}…`); startVWave();
+  try{
+    const buf = await callElevenLabs(key, voiceId, 'Om shanti. Testing voice for Sanskrit recitation.');
+    const ctx = getACtx(); if(ctx.state==='suspended') await ctx.resume();
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    src.connect(ctx.destination); src.start();
+    src.onended = ()=>{ stopVWave(); setVS('ok', `✓ ${name} sounds good`); };
+  } catch(e){ stopVWave(); setVS('err', e.message); }
+}
+
+// ═══════════════════════════════════════════════
+//  TTS — IMPROVED ENGINE
+// ═══════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════════
+//  DEVANĀGARĪ → IAST TRANSLITERATOR  (full, context-aware)
+//  Rules:
+//   • Consonant has inherent 'a' UNLESS followed by halant OR matra
+//   • Halant (्) suppresses inherent 'a' and joins consonants
+//   • Matra REPLACES the inherent 'a' of the preceding consonant
+//   • Anusvara (ं) = ṃ,  Visarga (ः) = ḥ
+//   • Word-initial letter capitalised; also capitalised after | और space
+// ═══════════════════════════════════════════════════════════════
+
+const _V = {   // Independent vowels
+  '\u0905':'a', '\u0906':'ā', '\u0907':'i', '\u0908':'ī',
+  '\u0909':'u', '\u090A':'ū', '\u090B':'ṛ', '\u090C':'ḷ',
+  '\u090F':'e', '\u0910':'ai','\u0913':'o', '\u0914':'au',
+};
+const _M = {   // Vowel matras (replace inherent a)
+  '\u093E':'ā', '\u093F':'i', '\u0940':'ī',
+  '\u0941':'u', '\u0942':'ū', '\u0943':'ṛ', '\u0944':'ṝ',
+  '\u0947':'e', '\u0948':'ai','\u094B':'o', '\u094C':'au',
+};
+const _C = {   // Consonants (base, without inherent a)
+  '\u0915':'k',  '\u0916':'kh', '\u0917':'g',  '\u0918':'gh', '\u0919':'ṅ',
+  '\u091A':'c',  '\u091B':'ch', '\u091C':'j',  '\u091D':'jh', '\u091E':'ñ',
+  '\u091F':'ṭ',  '\u0920':'ṭh', '\u0921':'ḍ',  '\u0922':'ḍh', '\u0923':'ṇ',
+  '\u0924':'t',  '\u0925':'th', '\u0926':'d',  '\u0927':'dh', '\u0928':'n',
+  '\u092A':'p',  '\u092B':'ph', '\u092C':'b',  '\u092D':'bh', '\u092E':'m',
+  '\u092F':'y',  '\u0930':'r',  '\u0932':'l',  '\u0933':'ḷ',  '\u0935':'v',
+  '\u0936':'ś',  '\u0937':'ṣ',  '\u0938':'s',  '\u0939':'h',
+};
+const HALANT    = '\u094D'; // ्
+const ANUSVARA  = '\u0902'; // ं
+const VISARGA   = '\u0903'; // ः
+const CHANDRABINDU = '\u0901'; // ँ
+const OM        = '\u0950'; // ॐ
+const DANDA     = '\u0964'; // ।
+const DDANDA    = '\u0965'; // ॥
+const AVAGRAHA  = '\u093D'; // ऽ
+
+function cap(s){ return s ? s[0].toUpperCase() + s.slice(1) : s; }
+
+function devaToIAST(text) {
+  const chars = [...text];           // Unicode-safe array
+  const out   = [];
+  let capNext  = true;               // capitalise first letter of each word
+  let i = 0;
+
+  while (i < len(chars)) {
+    const ch = chars[i];
+
+    // ── whitespace ──
+    if (/\s/.test(ch)) {
+      out.push(' ');
+      capNext = true;
+      i++; continue;
+    }
+
+    // ── OM ──
+    if (ch === OM) {
+      out.push(capNext ? 'Oṃ' : 'oṃ');
+      capNext = false; i++; continue;
+    }
+
+    // ── dandas ──
+    if (ch === DANDA)  { out.push(' |');  capNext = true;  i++; continue; }
+    if (ch === DDANDA) { out.push(' ||'); capNext = true;  i++; continue; }
+
+    // ── anusvara / visarga / chandrabindu (standalone after vowel) ──
+    if (ch === ANUSVARA)     { out.push('ṃ'); i++; continue; }
+    if (ch === VISARGA)      { out.push('ḥ'); i++; continue; }
+    if (ch === CHANDRABINDU) { out.push('ṃ'); i++; continue; }
+
+    // ── avagraha ──
+    if (ch === AVAGRAHA) { out.push("'"); i++; continue; }
+
+    // ── independent vowel ──
+    if (_V[ch] !== undefined) {
+      const v = capNext ? cap(_V[ch]) : _V[ch];
+      out.push(v);
+      capNext = false; i++; continue;
+    }
+
+    // ── consonant ──
+    if (_C[ch] !== undefined) {
+      const base = _C[ch];
+      const peek1 = chars[i+1] ?? '';
+      const peek2 = chars[i+2] ?? '';
+
+      if (peek1 === HALANT) {
+        // Conjunct: no inherent a; next char will be another consonant
+        const rom = capNext ? cap(base) : base;
+        out.push(rom);
+        capNext = false;
+        i += 2;   // skip consonant + halant
+        continue;
+      }
+
+      if (_M[peek1] !== undefined) {
+        // Consonant + matra (replaces inherent a)
+        const rom = (capNext ? cap(base) : base) + _M[peek1];
+        out.push(rom);
+        capNext = false;
+        i += 2;   // skip consonant + matra
+
+        // Check for anusvara/visarga immediately after matra
+        const peek3 = chars[i] ?? '';
+        if (peek3 === ANUSVARA)     { out.push('ṃ'); i++; }
+        else if (peek3 === VISARGA) { out.push('ḥ'); i++; }
+        else if (peek3 === CHANDRABINDU) { out.push('ṃ'); i++; }
+        continue;
+      }
+
+      // Consonant with inherent 'a'
+      const rom = (capNext ? cap(base) : base) + 'a';
+      out.push(rom);
+      capNext = false;
+      i++;
+
+      // Check anusvara/visarga after inherent a
+      const peek3 = chars[i] ?? '';
+      if (peek3 === ANUSVARA)     { out.push('ṃ'); i++; }
+      else if (peek3 === VISARGA) { out.push('ḥ'); i++; }
+      else if (peek3 === CHANDRABINDU) { out.push('ṃ'); i++; }
+      continue;
+    }
+
+    // ── ASCII / numerals / unknown — pass through ──
+    if (/[a-zA-Z0-9.,!?;:'"-]/.test(ch)) {
+      out.push(capNext ? ch.toUpperCase() : ch);
+      capNext = false;
+    } else {
+      out.push(ch);
+    }
+    i++;
+  }
+
+  // Post-process: clean up multiple spaces, trim
+  return out.join('').replace(/\s{2,}/g, ' ').replace(/\s\|/g,' |').trim();
+}
+
+// Helper — JS doesn't have Python's len() for arrays used above
+function len(a){ return a.length; }
+
+// ── IAST display: also used for the IAST text box (readable, word-capitalised) ──
+function toIAST(text){ return devaToIAST(text); }
+
+// ── TTS Roman: flatter, no diacritics — for speech engine pronunciation ──
+// Maps IAST diacritics to plain ASCII approximations that TTS engines handle
+function iastToTTSRoman(iast){
+  return iast
+    .replace(/ā/g,'aa').replace(/Ā/g,'Aa')
+    .replace(/ī/g,'ee').replace(/Ī/g,'Ee')
+    .replace(/ū/g,'oo').replace(/Ū/g,'Oo')
+    .replace(/ṛ/g,'ri').replace(/Ṛ/g,'Ri')
+    .replace(/ṝ/g,'ree').replace(/ḷ/g,'l')
+    .replace(/ṃ/g,'m').replace(/Ṃ/g,'M')
+    .replace(/ḥ/g,'h').replace(/Ḥ/g,'H')
+    .replace(/ś/g,'sh').replace(/Ś/g,'Sh')
+    .replace(/ṣ/g,'sh').replace(/Ṣ/g,'Sh')
+    .replace(/ñ/g,'n').replace(/ṅ/g,'n')
+    .replace(/ṭ/g,'t').replace(/Ṭ/g,'T')
+    .replace(/ḍ/g,'d').replace(/Ḍ/g,'D')
+    .replace(/ṇ/g,'n').replace(/Ṇ/g,'N')
+    .replace(/c(?=[^h])/g,'ch')  // c → ch for English speakers
+    .replace(/\|/g,' ').replace(/\s+/g,' ').trim();
+}
+
+// ── convenience: Devanagari → TTS Roman directly ──
+function toRoman(devaText){ return iastToTTSRoman(devaToIAST(devaText)); }
+
+// ── Sanskrit TTS pronunciation dictionary (applied to TTS Roman only) ──
+const PRON_DICT = {
+  'oam':'Om','om ':'Om ','savitoor':'savitur','vareenyam':'varennyam',
+  'dheemahi':'dhimahi','prachodayaat':'prachodayaat',
+  'namaha':'namaha','shanti':'shaanti',
+};
+function applyPronDict(text){
+  let t = text;
+  Object.entries(PRON_DICT).forEach(([w,r])=>{
+    t = t.replace(new RegExp(w,'gi'), r);
+  });
+  return t;
+}
+
+
+// ── 2. STYLE-AWARE TEXT BUILDER FOR ELEVENLABS ──
+function buildELText(devaText) {
+  const roman = toRoman(devaText);
+  const fixed = applyPronDict(roman);
+
+  switch(vocalStyle) {
+    case 'chant':
+      // Add ... pauses between words, longer at punctuation — creates chanting rhythm
+      return fixed
+        .replace(/,/g, '... ')
+        .replace(/\./g, '... ... ')
+        .split(' ').filter(Boolean).join(' ');
+
+    case 'syllabic':
+      // Space out each word heavily for pedagogical clarity
+      return fixed
+        .split(' ').filter(Boolean)
+        .join(' ... ');
+
+    case 'melodic':
+      // Flowing, natural — minimal changes, let EL handle prosody
+      return fixed.replace(/,/g, ', ').replace(/\./g, '. ');
+
+    case 'vedic':
+      // Monotone feel — commas and dots create the only rhythm
+      return fixed
+        .replace(/,/g, ', ')
+        .replace(/\./g, '. ');
+
+    default:
+      return fixed;
+  }
+}
+
+// ── 3. IMPROVED WEB SPEECH — with real word boundary events ──
+function loadWebVoices(){
+  const voices = synth.getVoices();
+  const sel = $('webVoiceSel'); if(!sel) return;
+  sel.innerHTML = '';
+
+  // Scoring: prefer Hindi/Sanskrit/Indian voices
+  const scored = [...voices].map(v => {
+    let score = 0;
+    if(v.lang.startsWith('hi')) score += 10;
+    if(v.lang.startsWith('sa')) score += 15;
+    if(v.name.toLowerCase().includes('india')) score += 8;
+    if(v.name.toLowerCase().includes('hindi')) score += 12;
+    if(v.name.toLowerCase().includes('google')) score += 3; // Google voices better quality
+    if(v.localService) score += 2; // local = lower latency
+    return { v, score };
+  }).sort((a,b) => b.score - a.score);
+
+  scored.forEach(({v, score}) => {
+    const o = document.createElement('option');
+    o.value = v.name;
+    const tag = v.lang.startsWith('hi')||v.lang.startsWith('sa') ? ' ⭐' : '';
+    o.textContent = `${v.name} (${v.lang})${tag}`;
+    sel.appendChild(o);
+  });
+
+  if(!scored.length){
+    const o = document.createElement('option'); o.textContent='Default'; sel.appendChild(o);
+  }
+}
+
+// Word boundary tracking for real-time syllable sync
+let wbTimings = []; // [{wordStart, time}]
+
+function speakWeb(text) {
+  return new Promise((resolve, reject) => {
+    stopAll();
+
+    const roman = toRoman(text);
+    const fixed = applyPronDict(roman);
+    const prepared = prepareWebText(fixed);
+
+    const u = new SpeechSynthesisUtterance(prepared);
+
+    // Voice selection
+    const voices = synth.getVoices();
+    const voiceName = $('webVoiceSel').value;
+    const voice = voices.find(v => v.name === voiceName)
+                || voices.find(v => v.lang.startsWith('hi'))
+                || voices.find(v => v.name.toLowerCase().includes('india'))
+                || voices[0];
+    if(voice) u.voice = voice;
+
+    // Style-specific TTS parameters
+    const styleConf = {
+      chant:   { rate: 0.65, pitch: 0.80, volume: 1.0 },
+      syllabic:{ rate: 0.50, pitch: 1.00, volume: 1.0 },
+      melodic: { rate: 0.75, pitch: 1.05, volume: 1.0 },
+      vedic:   { rate: 0.60, pitch: 0.88, volume: 1.0 },
+    }[vocalStyle] || { rate: 0.68, pitch: 0.9, volume: 1.0 };
+
+    u.rate   = styleConf.rate;
+    u.pitch  = styleConf.pitch;
+    u.volume = styleConf.volume;
+    u.lang   = voice?.lang || 'hi-IN';
+
+    // Real-time word boundary → highlight feed
+    const words = prepared.split(/\s+/).filter(Boolean);
+    let wordIdx = 0;
+
+    u.onboundary = (e) => {
+      if(e.name !== 'word') return;
+      // Map word index to syllable chip
+      const sylIdx = Math.min(wordIdx, syllableData.length - 1);
+      document.querySelectorAll('.rfc').forEach(c => c.classList.remove('speaking'));
+      const chip = document.getElementById(`rf-${sylIdx}`);
+      if(chip) chip.classList.add('speaking');
+      setTimeout(() => chip?.classList.add('spoken'), 300);
+      // Orbit
+      const rk = $('ragaSel').value; const r = RAGAS[rk];
+      if(r){ orbitNote = sylIdx % r.scale.length; spawnParts(orbitNote, r.color); $('activeSvara').textContent = r.svaras[sylIdx % r.svaras.length] || ''; }
+      wordIdx++;
+    };
+
+    startVWave();
+    setSt('spk','🎙 Speaking…');
+    $('voicePip').classList.add('live');
+
+    let started = false;
+    u.onstart = () => { started = true; };
+    u.onend = () => {
+      stopVWave();
+      $('voicePip').classList.remove('live');
+      document.querySelectorAll('.rfc').forEach(c => { c.classList.remove('speaking'); c.classList.add('spoken'); });
+      setSt('ok','✓ Recitation complete');
+      resolve();
+    };
+    u.onerror = (e) => {
+      stopVWave();
+      $('voicePip').classList.remove('live');
+      // 'interrupted' is not a real error — ignore it
+      if(e.error === 'interrupted' || e.error === 'canceled') { resolve(); return; }
+      reject(new Error(e.error));
+    };
+
+    synth.speak(u);
+
+    // Fallback highlight if onboundary not supported (Safari, some browsers)
+    setTimeout(() => {
+      if(!started) highlightFeedFallback();
+    }, 500);
+  });
+}
+
+// Fallback highlight when word boundary events not available
+function highlightFeedFallback() {
+  const ck = $('chandaSel').value; const ch = CHANDAS[ck];
+  const tempo = parseInt($('sl-t').value); const bd = 60/tempo;
+  const types = syllableData.map(isGuru);
+  const rk = $('ragaSel').value; const r = RAGAS[rk];
+  let t = 0;
+  syllableData.forEach((_,i) => {
+    const g = types[i]; const dur = (g ? bd*ch.guruDur : bd*ch.laghuDur) * 1000;
+    setTimeout(() => {
+      document.querySelectorAll('.rfc').forEach(c => c.classList.remove('speaking'));
+      const c = document.getElementById(`rf-${i}`); if(c) c.classList.add('speaking');
+      if(r){ orbitNote = i % r.scale.length; spawnParts(orbitNote, r.color); $('activeSvara').textContent = r.svaras[i % r.svaras.length] || ''; }
+    }, t);
+    setTimeout(() => { document.getElementById(`rf-${i}`)?.classList.add('spoken'); }, t + dur*0.82);
+    t += dur * 0.86;
+  });
+}
+
+// Style-specific text prep for Web Speech
+function prepareWebText(roman) {
+  switch(vocalStyle) {
+    case 'chant':
+      // Add pauses via commas at natural phrase breaks
+      return roman
+        .replace(/\.\s*/g, ' ... ')
+        .replace(/,\s*/g, ' , ');
+    case 'syllabic':
+      // Pause between every word
+      return roman.split(' ').filter(Boolean).join(' , ');
+    case 'vedic':
+      // Slow, measured — add comma pauses at phrase breaks only
+      return roman.replace(/\./g, ' . ').replace(/,/g, ' , ');
+    default:
+      return roman;
+  }
+}
+
+function testWeb(){
+  // Test with a known-good Sanskrit phrase
+  speakWeb('ॐ नमः शिवाय। ॐ शान्ति शान्ति शान्तिः').catch(console.error);
+}
+
+function stopAll(){
+  synth.cancel();
+  stopVWave();
+  $('voicePip').classList.remove('live');
+  document.querySelectorAll('.rfc').forEach(c => { c.classList.remove('speaking','spoken'); });
+}
+
+// ── 4. IMPROVED ELEVENLABS CALL ──
+// Per-style voice settings tuned for Sanskrit recitation
+const EL_STYLE_SETTINGS = {
+  chant: {
+    // Chanting: very stable, consistent, devotional
+    stability: 0.88,
+    similarity_boost: 0.82,
+    style: 0.08,
+    use_speaker_boost: true,
+    // Slower delivery via text spacing (API doesn't have rate control)
+  },
+  syllabic: {
+    // Syllabic: high stability, clear articulation
+    stability: 0.92,
+    similarity_boost: 0.75,
+    style: 0.02,
+    use_speaker_boost: false,
+  },
+  melodic: {
+    // Melodic: more expressive, some style variation
+    stability: 0.55,
+    similarity_boost: 0.85,
+    style: 0.40,
+    use_speaker_boost: true,
+  },
+  vedic: {
+    // Vedic monotone: maximum stability, flat delivery
+    stability: 0.98,
+    similarity_boost: 0.70,
+    style: 0.0,
+    use_speaker_boost: false,
+  },
+};
+
+async function callElevenLabs(key, voiceId, text) {
+  if(!corsOK()) throw new Error('CORS blocked — open via localhost (see banner)');
+
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`;
+  const vs = EL_STYLE_SETTINGS[vocalStyle] || EL_STYLE_SETTINGS.chant;
+
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'xi-api-key': key,
+        'Content-Type': 'application/json',
+        'Accept': 'audio/mpeg',
+      },
+      body: JSON.stringify({
+        text,
+        model_id: 'eleven_multilingual_v2',
+        voice_settings: vs,
+      })
+    });
+  } catch(netErr) {
+    if(location.protocol === 'file:') throw new Error('CORS blocked — open via localhost (see red banner)');
+    throw new Error('Network error — check internet connection: ' + netErr.message);
+  }
+
+  if(!res.ok) {
+    let errMsg = `ElevenLabs error ${res.status}`;
+    try {
+      const ct = res.headers.get('content-type') || '';
+      const raw = await res.text();
+      if(ct.includes('json')) {
+        const j = JSON.parse(raw);
+        errMsg = j.detail?.message || j.detail?.status || JSON.stringify(j.detail) || errMsg;
+      } else { errMsg = raw.slice(0, 150) || errMsg; }
+    } catch(e){}
+    // Clear friendly messages
+    if(res.status === 401) errMsg = 'Invalid API key — double-check in Voice Engine tab';
+    if(res.status === 403) errMsg = 'Access denied — check your ElevenLabs subscription';
+    if(res.status === 422) errMsg = 'Invalid voice ID — click Load My Voices and re-select';
+    if(res.status === 429) errMsg = 'Rate limit hit — free tier quota used up this month';
+    if(errMsg.toLowerCase().includes('free users') || errMsg.toLowerCase().includes('library voices'))
+      errMsg = '⚠ Free tier cannot use library voices. Create your own via Voice Design (see instructions above)';
+    throw new Error(errMsg);
+  }
+
+  const arrayBuf = await res.arrayBuffer();
+  if(!arrayBuf || arrayBuf.byteLength < 200)
+    throw new Error('Empty or corrupt audio response from ElevenLabs');
+
+  // Decode MP3 → AudioBuffer
+  const ctx = getACtx();
+  if(ctx.state === 'suspended') await ctx.resume();
+
+  return new Promise((resolve, reject) => {
+    ctx.decodeAudioData(
+      arrayBuf.slice(0),
+      decoded => resolve(decoded),
+      err => reject(new Error('MP3 decode failed: ' + (err?.message || String(err))))
+    );
+  });
+}
+
+async function testEL(){
+  if(!corsOK()) return;
+  const key = $('key-11').value.trim();
+  if(!key){ setVS('err','Enter your API key first.'); return; }
+  const vid = $('selectedVoiceId').value;
+  if(!vid){ setVS('err','Click "Load My Voices" and select a voice.'); return; }
+  setVS('act','Testing…'); startVWave();
+  try{
+    // Test with a simple Sanskrit phrase
+    const testText = buildELText('ॐ नमः शिवाय');
+    const buf = await callElevenLabs(key, vid, testText);
+    const ctx = getACtx(); if(ctx.state==='suspended') await ctx.resume();
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    src.connect(ctx.destination); src.start();
+    src.onended = ()=>{ stopVWave(); setVS('ok','✓ ElevenLabs working — sounds good!'); };
+  } catch(e){ stopVWave(); setVS('err', e.message); console.error('EL test:', e); }
+}
+
+// ── 5. IMPROVED testFull — streams EL with progress ──
+async function testFull(){
+  const t = $('verseInput').value.trim(); if(!t) return;
+  if(useEL){
+    const key = $('key-11').value.trim(); const vid = $('selectedVoiceId').value;
+    if(!vid){ setVS('err','Select a voice first.'); return; }
+    setVS('act','ElevenLabs synthesising…'); startVWave();
+    try{
+      const elText = buildELText(t);
+      const buf = await callElevenLabs(key, vid, elText);
+      const ctx = getACtx(); if(ctx.state==='suspended') await ctx.resume();
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      src.connect(ctx.destination); src.start();
+      setVS('ok','▶ Playing preview…');
+      src.onended = ()=>{ stopVWave(); setVS('ok','✓ Preview complete'); };
+    } catch(e){ stopVWave(); setVS('err', e.message); }
+  } else {
+    setVS('act','Web Speech speaking…');
+    speakWeb(t).catch(e => { setVS('err', e.message); });
+  }
+}
+
+function testPhrase(txt){ speakWeb(txt).catch(console.error); }
+function startVWave(){
+  stopVWave();
+  const canvas=$('voiceCanvas'); canvas.width=canvas.offsetWidth*2; canvas.height=160;
+  const ctx=canvas.getContext('2d'); let phase=0;
+  const rk=$('ragaSel').value; const color=(RAGAS[rk]||RAGAS.bhairav).color;
+  function f(){
+    voiceCanvasRaf=requestAnimationFrame(f);
+    ctx.clearRect(0,0,canvas.width,canvas.height); phase+=.1;
+    ctx.beginPath();
+    for(let x=0;x<canvas.width;x++){
+      const amp=(canvas.height*.4)*(.5+.5*Math.sin(phase*.7));
+      const y=canvas.height/2+Math.sin(x*3/canvas.width*Math.PI*2+phase)*amp*(.5+.5*Math.sin(x*.05+phase*1.3));
+      x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.shadowColor=color; ctx.shadowBlur=12; ctx.stroke(); ctx.shadowBlur=0;
+  }
+  f();
+}
+function stopVWave(){
+  if(voiceCanvasRaf){cancelAnimationFrame(voiceCanvasRaf);voiceCanvasRaf=null;}
+  const c=$('voiceCanvas'); if(!c)return;
+  c.width=c.offsetWidth*2; c.height=160; c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
+
+function setVS(type,msg){
+  const d=$('vstDot'); if(!d) return;
+  d.className='vsd';
+  if(type==='act') d.classList.add('act');
+  else if(type==='ok') d.classList.add('ok');
+  else if(type==='err') d.classList.add('err');
+  $('vstTxt').textContent=msg;
+}
+
+// ─── vocal style ───
+function setStyle(s,el){
+  document.querySelectorAll('.vsc').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active'); vocalStyle=s; updateStyleInfo();
+}
+function updateStyleInfo(){
+  const info={
+    chant:   'Rate 0.68× · Pauses at verse breaks · High reverb · Best for mantras',
+    syllabic:'Rate 0.52× · Each word isolated · Guru/Laghu duration enforced',
+    melodic: 'Rate 0.78× · Pitch mapped to Rāga scale · Most musical',
+    vedic:   'Rate 0.62× · Monotone · Udātta/Anudātta accent shifts only',
+  }[vocalStyle]||'';
+  const d=$('styleInfo'); if(d) d.textContent=info;
+}
+
+// ─── syllable feed highlight ───
+function renderFeed(){
+  const syls=syllableData; const types=syls.map(isGuru); const acc=assignAccents(syls);
+  const feed=$('recitFeed'); feed.innerHTML='';
+  syls.forEach((s,i)=>{
+    const c=document.createElement('span'); c.className=`rfc ${types[i]?'guru':'laghu'}`; c.textContent=s; c.id=`rf-${i}`;
+    if(acc[i]!=='none') c.setAttribute('data-accent',acc[i]);
+    feed.appendChild(c);
+  });
+}
+
+function highlightFeed(){
+  const ck=$('chandaSel').value; const ch=CHANDAS[ck];
+  const tempo=parseInt($('sl-t').value); const bd=60/tempo;
+  const types=syllableData.map(isGuru); const rk=$('ragaSel').value; const r=RAGAS[rk];
+  let t=0;
+  syllableData.forEach((_,i)=>{
+    const g=types[i]; const dur=(g?bd*ch.guruDur:bd*ch.laghuDur)*1000;
+    setTimeout(()=>{
+      document.querySelectorAll('.rfc').forEach(c=>c.classList.remove('speaking'));
+      const c=document.getElementById(`rf-${i}`); if(c) c.classList.add('speaking');
+      orbitNote=i%(r.scale.length); spawnParts(orbitNote,r.color);
+      $('activeSvara').textContent=r.svaras[i%r.svaras.length]||'';
+    },t);
+    setTimeout(()=>{ const c=document.getElementById(`rf-${i}`); if(c) c.classList.add('spoken'); },t+dur*.85);
+    t+=dur*.88;
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  AUDIO BED SYNTHESIS
+// ═══════════════════════════════════════════════
+function getACtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function midiToFreq(m){return 440*Math.pow(2,(m-69)/12);}
+
+async function createIR(ctx,dur=2.8){
+  const len=Math.ceil(ctx.sampleRate*dur); const ir=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);}
+  return ir;
+}
+
+async function synthesiseBed(){
+  const ctx=getACtx(); if(ctx.state==='suspended') await ctx.resume();
+  const ck=$('chandaSel').value; const rk=$('ragaSel').value;
+  const tempo=parseInt($('sl-t').value); const rootNote=parseInt($('sl-p').value);
+  const ornPct=parseInt($('sl-g').value)/100; const revPct=parseInt($('sl-r').value)/100;
+  const dronePct=parseInt($('sl-d').value)/100;
+  const ch=CHANDAS[ck]; const r=RAGAS[rk];
+  const syls=syllableData; if(!syls.length) throw new Error('No syllables');
+  const types=syls.map(isGuru); const acc=assignAccents(syls);
+  const bd=60/tempo; const octBase=48+rootNote; const scale=r.scale;
+
+  pitchSeq=syls.map((_,i)=>{
+    const si=i%scale.length; const contour=Math.sin((i/syls.length)*Math.PI)*5;
+    let midi=octBase+scale[si]+Math.round(contour);
+    if(acc[i]==='udatta') midi+=1; else if(acc[i]==='anudatta') midi-=1;
+    return midi;
+  });
+  noteTimings=[]; let t=0.3;
+  syls.forEach((_,i)=>{
+    const g=types[i]; const dur=g?bd*ch.guruDur:bd*ch.laghuDur;
+    noteTimings.push({time:t,dur,midi:pitchSeq[i],guru:g,idx:i});
+    t+=dur*.90;
+  });
+  const totalDur=t+1.2;
+  const offCtx=new OfflineAudioContext(2,Math.ceil(ctx.sampleRate*totalDur),ctx.sampleRate);
+  const master=offCtx.createGain(); master.gain.value=.72; master.connect(offCtx.destination);
+  const conv=offCtx.createConvolver(); conv.buffer=await createIR(offCtx);
+  const revG=offCtx.createGain(); revG.gain.value=revPct*.38; conv.connect(revG); revG.connect(master);
+  const dryG=offCtx.createGain(); dryG.gain.value=1-revPct*.22; dryG.connect(master);
+  const droneG=offCtx.createGain(); droneG.gain.value=dronePct*.055; droneG.connect(dryG); droneG.connect(conv);
+
+  [octBase,octBase+7,octBase+12,octBase-12].forEach((f,i)=>{
+    const o=offCtx.createOscillator(); o.type='triangle'; o.frequency.value=midiToFreq(f)*(1+[0,.5,-.3,.2][i]*.001);
+    const g=offCtx.createGain(); g.gain.value=i===3?.55:.38;
+    o.connect(g); g.connect(droneG); o.start(0); o.stop(totalDur);
+  });
+
+  noteTimings.forEach(note=>{
+    const freq=midiToFreq(note.midi);
+    const gn=offCtx.createGain();
+    gn.gain.setValueAtTime(0,note.time); gn.gain.linearRampToValueAtTime(note.guru?.18:.13,note.time+.05);
+    gn.gain.exponentialRampToValueAtTime(.001,note.time+note.dur*.9);
+    gn.connect(dryG); gn.connect(conv);
+    const osc=offCtx.createOscillator(); osc.type='sawtooth'; osc.frequency.setValueAtTime(freq,note.time);
+    if(note.idx>0&&ornPct>.2){
+      const pf=midiToFreq(pitchSeq[note.idx-1]);
+      osc.frequency.setValueAtTime(pf*1.02,note.time); osc.frequency.exponentialRampToValueAtTime(freq,note.time+.1*ornPct);
+    }
+    if(ornPct>.15&&note.guru){
+      const vO=offCtx.createOscillator(); vO.frequency.value=5+ornPct*2.5;
+      const vG=offCtx.createGain(); vG.gain.value=freq*.016*ornPct;
+      vO.connect(vG); vG.connect(osc.frequency); vO.start(note.time+.12); vO.stop(note.time+note.dur);
+    }
+    const flt=offCtx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=900+freq*1.3; flt.Q.value=1.8;
+    osc.connect(flt); flt.connect(gn); osc.start(note.time); osc.stop(note.time+note.dur+.12);
+    const sub=offCtx.createOscillator(); sub.type='sine'; sub.frequency.value=freq*.5;
+    const sg=offCtx.createGain(); sg.gain.value=.06;
+    sub.connect(sg); sg.connect(dryG); sub.start(note.time); sub.stop(note.time+note.dur+.06);
+    if(note.guru){
+      const nb=offCtx.createBuffer(1,Math.floor(offCtx.sampleRate*.045),offCtx.sampleRate);
+      const nd=nb.getChannelData(0);
+      for(let i=0;i<nd.length;i++) nd[i]=(Math.random()*2-1)*Math.exp(-i/(offCtx.sampleRate*.007));
+      const ns=offCtx.createBufferSource(); ns.buffer=nb;
+      const nf=offCtx.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=160; nf.Q.value=1.8;
+      const ng=offCtx.createGain(); ng.gain.value=.15;
+      ns.connect(nf); nf.connect(ng); ng.connect(dryG); ns.start(note.time);
+    }
+  });
+  return await offCtx.startRendering();
+}
+
+async function mixBuffers(bed,voice,vmix=.8){
+  const ctx=getACtx();
+  const len=Math.max(bed.length,voice.length);
+  const out=ctx.createBuffer(2,len,bed.sampleRate);
+  for(let c=0;c<2;c++){
+    const o=out.getChannelData(c);
+    const b=bed.getChannelData(Math.min(c,bed.numberOfChannels-1));
+    const v=voice.getChannelData(Math.min(c,voice.numberOfChannels-1));
+    for(let i=0;i<len;i++) o[i]=(i<b.length?b[i]:0)*(1-vmix*.5)+(i<v.length?v[i]:0)*vmix;
+  }
+  return out;
+}
+
+// ═══════════════════════════════════════════════
+//  MAIN GENERATE
+// ═══════════════════════════════════════════════
+async function generate(){
+  const verse=$('verseInput').value.trim();
+  if(!verse){setSt('err','Please enter a Sanskrit verse.');return;}
+  parseVerse();
+  if(!syllableData.length){setSt('err','Could not parse verse.');return;}
+
+  const ov=$('loadOv'); ov.classList.add('on');
+  const steps=['Parsing syllables…','Building pitch map…','Synthesising instrumental bed…','Preparing voice…','Rendering…'];
+  let si=0; const fill=$('loFill');
+  const iv=setInterval(()=>{if(si<steps.length){$('loStep').textContent=steps[si];fill.style.width=(si/steps.length*100)+'%';si++;}},600);
+  $('genBtn').disabled=true; setSt('active','Generating…');
+
+  try{
+    // 1. Instrumental bed (always)
+    const bed=await synthesiseBed();
+
+    // 2. Voice
+    if(useEL){
+      // ElevenLabs: get voice buffer and mix
+      const key=$('key-11').value.trim();
+      const vid=$('selectedVoiceId').value;
+      if(!vid) throw new Error('No voice selected. Go to Voice Engine tab and select a voice.');
+      const elText=buildELText(verse);
+      setStep('Calling ElevenLabs API…',80,fill);
+      const vBuf=await callElevenLabs(key,vid,elText);
+      audioBuffer=await mixBuffers(bed,vBuf,parseInt($('sl-v').value)/100);
+    } else {
+      // Web Speech: just use bed, speak separately
+      audioBuffer=bed;
+    }
+
+    clearInterval(iv); fill.style.width='100%';
+    setTimeout(()=>{ov.classList.remove('on');fill.style.width='0%';},280);
+
+    drawWave(); drawPitchCanvas(); renderFeed(); refreshAnalysis();
+    $('playBtn').disabled=false; $('dlBtn').disabled=false;
+    $('totTime').textContent=fmtTime(audioBuffer.duration);
+    $('progFill').style.width='0%'; $('curTime').textContent='0:00'; pauseOffset=0;
+    setSt('ok','Recitation ready — ▶ play');
+
+    // If Web Speech: start speaking immediately
+    if(!useEL){
+      setTimeout(()=>speakWeb(verse).catch(console.error),200);
+    }
+
+  }catch(e){
+    clearInterval(iv); ov.classList.remove('on');
+    setSt('err',e.message); console.error(e);
+  }
+  $('genBtn').disabled=false;
+}
+
+function setStep(msg,pct,fill){$('loStep').textContent=msg;fill.style.width=pct+'%';}
+
+// ═══════════════════════════════════════════════
+//  PLAYBACK
+// ═══════════════════════════════════════════════
+function togglePlay(){if(!audioBuffer)return;isPlaying?pauseAudio():playAudio();}
+function playAudio(){
+  const ctx=getACtx(); if(ctx.state==='suspended') ctx.resume();
+  analyserNode=ctx.createAnalyser(); analyserNode.fftSize=256; analyserNode.connect(ctx.destination);
+  sourceNode=ctx.createBufferSource(); sourceNode.buffer=audioBuffer;
+  sourceNode.connect(analyserNode); sourceNode.start(0,pauseOffset);
+  startTime=ctx.currentTime-pauseOffset; isPlaying=true;
+  $('playIcon').textContent='⏸'; $('playBtn').classList.add('playing');
+  sourceNode.onended=()=>{if(isPlaying){isPlaying=false;pauseOffset=0;$('playIcon').textContent='▶';$('playBtn').classList.remove('playing');cancelAnimationFrame(rafId);}};
+  animProg(); startSpec(); scheduleHighlights();
+}
+function pauseAudio(){
+  if(sourceNode){sourceNode.stop();sourceNode=null;}
+  pauseOffset=audioCtx.currentTime-startTime;
+  isPlaying=false; $('playIcon').textContent='▶'; $('playBtn').classList.remove('playing'); cancelAnimationFrame(rafId);
+}
+function seekAudio(e){
+  if(!audioBuffer)return;
+  const r=$('progFill').parentElement.getBoundingClientRect();
+  const p=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+  const o=p*audioBuffer.duration;
+  if(isPlaying){pauseAudio();pauseOffset=o;playAudio();}else{pauseOffset=o;$('progFill').style.width=(p*100)+'%';$('curTime').textContent=fmtTime(o);}
+}
+function animProg(){
+  rafId=requestAnimationFrame(()=>{
+    if(!isPlaying||!audioBuffer)return;
+    const el=audioCtx.currentTime-startTime;
+    $('progFill').style.width=(Math.min(el/audioBuffer.duration,1)*100)+'%';
+    $('curTime').textContent=fmtTime(el);
+    animProg();
+  });
+}
+function scheduleHighlights(){
+  const rk=$('ragaSel').value; const r=RAGAS[rk];
+  noteTimings.forEach((note)=>{
+    const delay=(note.time-pauseOffset)*1000; if(delay<0)return;
+    setTimeout(()=>{
+      if(!isPlaying)return;
+      document.querySelectorAll('.syl-chip').forEach(c=>c.classList.remove('active'));
+      const c=document.getElementById(`syl-${note.idx}`); if(c) c.classList.add('active');
+      orbitNote=note.idx%r.scale.length; spawnParts(orbitNote,r.color);
+      $('activeSvara').textContent=r.svaras[note.idx%r.svaras.length]||'';
+    },delay);
+  });
+}
+
+function startSpec(){
+  if(specRafId)cancelAnimationFrame(specRafId);
+  const canvas=$('specCanvas'); canvas.width=canvas.offsetWidth*2; canvas.height=150;
+  const ctx=canvas.getContext('2d'); const rk=$('ragaSel').value; const r=RAGAS[rk];
+  if(!analyserNode){idleSpec();return;}
+  const fft=new Uint8Array(analyserNode.frequencyBinCount);
+  function live(){
+    specRafId=requestAnimationFrame(live);
+    analyserNode.getByteFrequencyData(fft); canvas.width=canvas.offsetWidth*2;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const bars=Math.min(fft.length,96);
+    for(let i=0;i<bars;i++){const v=fft[i]/255;const h=v*canvas.height;ctx.fillStyle=v>.7?r.color:v>.4?r.color+'aa':r.color+'44';ctx.fillRect(i*(canvas.width/bars),canvas.height-h,(canvas.width/bars)-1,h);}
+  }
+  live();
+  function idleSpec(){specRafId=requestAnimationFrame(idleSpec);canvas.width=canvas.offsetWidth*2;ctx.clearRect(0,0,canvas.width,canvas.height);const bars=48;for(let i=0;i<bars;i++){const h=Math.random()*12+2;ctx.fillStyle=r.color+'25';ctx.fillRect(i*(canvas.width/bars),canvas.height-h,(canvas.width/bars)-1,h);}}
+}
+
+function drawWave(){
+  if(!audioBuffer)return;
+  const canvas=$('waveCanvas'); canvas.width=canvas.offsetWidth*2; canvas.height=104;
+  const ctx=canvas.getContext('2d'); const data=audioBuffer.getChannelData(0);
+  const step=Math.floor(data.length/canvas.width); const rk=$('ragaSel').value; const r=RAGAS[rk];
+  ctx.clearRect(0,0,canvas.width,canvas.height); ctx.beginPath();
+  for(let x=0;x<canvas.width;x++){let mx=0;for(let j=0;j<step;j++)mx=Math.max(mx,Math.abs(data[x*step+j]||0));x===0?ctx.moveTo(x,(0.5-mx*.46)*canvas.height):ctx.lineTo(x,(0.5-mx*.46)*canvas.height);}
+  for(let x=canvas.width-1;x>=0;x--){let mx=0;for(let j=0;j<step;j++)mx=Math.max(mx,Math.abs(data[x*step+j]||0));ctx.lineTo(x,(0.5+mx*.46)*canvas.height);}
+  ctx.closePath();
+  const g=ctx.createLinearGradient(0,0,0,canvas.height);g.addColorStop(0,r.color+'40');g.addColorStop(.5,r.color+'20');g.addColorStop(1,r.color+'40');
+  ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=r.color+'80';ctx.lineWidth=1.3;ctx.stroke();
+}
+
+function drawPitchCanvas(){
+  const canvas=$('pitchCanvas'); if(!canvas||!pitchSeq.length)return;
+  canvas.width=canvas.offsetWidth*2; canvas.height=220;
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
+  const types=syllableData.map(isGuru); const rk=$('ragaSel').value; const r=RAGAS[rk];
+  const minP=Math.min(...pitchSeq),maxP=Math.max(...pitchSeq),range=Math.max(maxP-minP,1);
+  const step=canvas.width/pitchSeq.length,pad=18;
+  ctx.strokeStyle='rgba(201,162,39,.07)';ctx.lineWidth=1;
+  for(let y=0;y<4;y++){const gy=pad+(canvas.height-2*pad)*(y/3);ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(canvas.width,gy);ctx.stroke();}
+  const pts=pitchSeq.map((p,i)=>({x:i*step+step/2,y:canvas.height-pad-((p-minP)/range)*(canvas.height-2*pad)}));
+  ctx.beginPath();
+  pts.forEach((pt,i)=>{if(i===0){ctx.moveTo(pt.x,pt.y);return;}const p0=pts[Math.max(0,i-2)],p1=pts[i-1],p2=pt,p3=pts[Math.min(pts.length-1,i+1)];ctx.bezierCurveTo(p1.x+(p2.x-p0.x)/6,p1.y+(p2.y-p0.y)/6,p2.x-(p3.x-p1.x)/6,p2.y-(p3.y-p1.y)/6,p2.x,p2.y);});
+  ctx.strokeStyle=r.color+'aa';ctx.lineWidth=2;ctx.shadowColor=r.color;ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
+  ctx.lineTo(pts[pts.length-1].x,canvas.height);ctx.lineTo(pts[0].x,canvas.height);ctx.closePath();
+  const grd=ctx.createLinearGradient(0,0,0,canvas.height);grd.addColorStop(0,r.color+'30');grd.addColorStop(1,'transparent');ctx.fillStyle=grd;ctx.fill();
+  pts.forEach((pt,i)=>{ctx.beginPath();ctx.arc(pt.x,pt.y,5,0,Math.PI*2);ctx.fillStyle=types[i]?r.color:'#5dbcbc';ctx.fill();ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1;ctx.stroke();});
+}
+
+// ═══════════════════════════════════════════════
+//  PARSE + ANALYSE
+// ═══════════════════════════════════════════════
+function parseVerse(){syllableData=tokenise($('verseInput').value.trim()||'');}
+function onVerseChange(){
+  const deva = $('verseInput').value;
+  // Show proper IAST with diacritics in the text box
+  try {
+    $('iastOut').value = toIAST(deva);
+  } catch(e) {
+    $('iastOut').value = toRoman(deva); // fallback
+  }
+  parseVerse();
+}
+
+function refreshAnalysis(){
+  const syls=syllableData; if(!syls.length)return;
+  const types=syls.map(isGuru); const acc=assignAccents(syls);
+  const gN=types.filter(Boolean).length;
+  $('sa-s').textContent=syls.length; $('sa-g').textContent=gN; $('sa-l').textContent=syls.length-gN;
+  const ck=$('chandaSel').value; const ch=CHANDAS[ck]; const diff=Math.abs(syls.length-ch.syl);
+  $('sa-m').textContent=diff===0?'✓ '+ch.name:diff<=3?`~${diff} off`:'?';
+  $('sa-m').style.color=diff===0?'#5dbcbc':diff<=3?'var(--pale-g)':'var(--verm)';
+  const sr=$('sylRow'); if(!sr)return; sr.innerHTML='';
+  syls.forEach((s,i)=>{const c=document.createElement('span');c.className=`syl-chip ${types[i]?'guru':'laghu'}`;c.textContent=s;c.id=`syl-${i}`;if(acc[i]!=='none')c.setAttribute('data-accent',acc[i]);sr.appendChild(c);});
+  if(pitchSeq.length) drawPitchCanvas();
+}
+
+// ═══════════════════════════════════════════════
+//  INFO CARDS
+// ═══════════════════════════════════════════════
+function updateCards(){
+  const rk=$('ragaSel').value,ck=$('chandaSel').value; const r=RAGAS[rk],c=CHANDAS[ck];
+  $('rc-n').textContent=r.name; $('rc-d').textContent=r.deva;
+  $('rc-p').textContent=`${r.time} · ${r.mood} — ${r.desc}`;
+  const sr=$('rc-s'); sr.innerHTML=''; r.svaras.forEach(s=>{const t=document.createElement('span');t.className='tag';t.textContent=s;sr.appendChild(t);});
+  $('cc-n').textContent=c.name; $('cc-d').textContent=c.deva; $('cc-p').textContent=c.desc; $('cc-pat').textContent=c.pattern;
+  document.documentElement.style.setProperty('--raga',r.color);
+  highlightShruti(r.scale);
+}
+
+function updateCmpCards(){
+  ['A','B'].forEach(ab=>{
+    const rk=$(ab==='A'?'cmpA':'cmpB').value; const r=RAGAS[rk];
+    $('cmpCard'+ab).innerHTML=`<div class="ic-t">${r.name}</div><div class="ic-d">${r.deva}</div><div class="ic-p">${r.mood}</div><div class="tag-row">${r.svaras.map(s=>`<span class="tag">${s}</span>`).join('')}</div>`;
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  SHRUTI KEYBOARD
+// ═══════════════════════════════════════════════
+function buildShruti(){
+  const wrap=$('shrutiKeys');
+  SHRUTIS.forEach((s,i)=>{
+    const k=document.createElement('div'); k.className=`sk ${s.c}`; k.id=`sh-${i}`;
+    k.title=s.n; k.innerHTML=`<div class="sk-lbl">${s.n}</div>`;
+    k.onclick=()=>{
+      const ctx=getACtx(); if(ctx.state==='suspended') ctx.resume();
+      const f=261.63*SHRUTI_RATIOS[i];
+      const o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f;
+      const g=ctx.createGain(); g.gain.setValueAtTime(0,ctx.currentTime); g.gain.linearRampToValueAtTime(.18,ctx.currentTime+.04); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1.2);
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+1.3);
+      k.style.filter='brightness(2)'; setTimeout(()=>k.style.filter='',600);
+    };
+    wrap.appendChild(k);
+  });
+}
+const SEMI_TO_SH={0:0,1:2,2:4,3:6,4:8,5:9,6:11,7:13,8:14,9:17,10:18,11:20};
+function highlightShruti(scale){
+  SHRUTIS.forEach((_,i)=>{const k=$(`sh-${i}`);if(k)k.classList.remove('on');});
+  scale.forEach(semi=>{const si=SEMI_TO_SH[semi];if(si!==undefined){const k=$(`sh-${si}`);if(k)k.classList.add('on');}});
+}
+
+// ═══════════════════════════════════════════════
+//  SVARA ORBIT
+// ═══════════════════════════════════════════════
+function startOrbit(){
+  const canvas=$('orbitCanvas'); canvas.width=canvas.offsetWidth*2; canvas.height=440;
+  const ctx=canvas.getContext('2d'); const cx=canvas.width/2,cy=canvas.height/2;
+  function frame(t){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const rk=$('ragaSel').value; const r=RAGAS[rk]; if(!r){orbitRafId=requestAnimationFrame(frame);return;}
+    const color=r.color; const scale=r.scale;
+    ctx.beginPath();ctx.arc(cx,cy,170,0,Math.PI*2);ctx.strokeStyle='rgba(201,162,39,.1)';ctx.lineWidth=1;ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,100,0,Math.PI*2);ctx.strokeStyle='rgba(201,162,39,.06)';ctx.lineWidth=1;ctx.stroke();
+    scale.forEach((semi,i)=>{
+      const angle=-Math.PI/2+(i/scale.length)*Math.PI*2;
+      const rb=100+semi*5; const wob=Math.sin(t*.001+i*.8)*8;
+      const rx=cx+Math.cos(angle)*(rb+wob),ry=cy+Math.sin(angle)*(rb+wob);
+      const isAct=i===orbitNote; const rad=isAct?16:8;
+      if(isAct){const g=ctx.createRadialGradient(rx,ry,0,rx,ry,42);g.addColorStop(0,color+'cc');g.addColorStop(1,'transparent');ctx.beginPath();ctx.arc(rx,ry,42,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();}
+      ctx.beginPath();ctx.arc(rx,ry,rad,0,Math.PI*2);ctx.fillStyle=isAct?color:color+'80';ctx.fill();
+      const dpr=canvas.width/canvas.offsetWidth;
+      ctx.font=`${isAct?'bold ':''} ${11*dpr}px 'Space Mono',monospace`;ctx.fillStyle=isAct?'#fff':'rgba(242,232,213,.45)';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(r.svaras[i]||'',rx,ry+rad+14);
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(rx,ry);ctx.strokeStyle=isAct?color+'60':'rgba(201,162,39,.07)';ctx.lineWidth=isAct?2:1;ctx.stroke();
+    });
+    ctx.font=`bold ${22*(canvas.width/canvas.offsetWidth)}px 'Noto Sans Devanagari',serif`;ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor=color;ctx.shadowBlur=22;ctx.fillText('ॐ',cx,cy);ctx.shadowBlur=0;
+    for(let i=orbitParts.length-1;i>=0;i--){const p=orbitParts[i];p.life-=.025;p.x+=p.vx;p.y+=p.vy;p.vy+=.06;if(p.life<=0){orbitParts.splice(i,1);continue;}ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fillStyle=p.color+Math.floor(p.life*255).toString(16).padStart(2,'0');ctx.fill();}
+    orbitRafId=requestAnimationFrame(frame);
+  }
+  orbitRafId=requestAnimationFrame(frame);
+}
+function spawnParts(sIdx,color){
+  const canvas=$('orbitCanvas');const rk=$('ragaSel').value;const r=RAGAS[rk];if(!r)return;
+  const angle=-Math.PI/2+(sIdx/r.scale.length)*Math.PI*2;
+  const rx=canvas.width/2+Math.cos(angle)*110,ry=canvas.height/2+Math.sin(angle)*110;
+  for(let i=0;i<10;i++) orbitParts.push({x:rx,y:ry,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3-1,r:3+Math.random()*4,life:1,color:color||'#e8891a'});
+}
+
+// ═══════════════════════════════════════════════
+//  COMPARE
+// ═══════════════════════════════════════════════
+async function genCmp(ab){
+  const verse=$('verseInput').value.trim();if(!verse){setSt('err','Load a verse first.');return;}
+  $('cmpBtn'+ab).disabled=true;
+  const origRaga=$('ragaSel').value; $('ragaSel').value=$(ab==='A'?'cmpA':'cmpB').value; parseVerse();
+  try{
+    const buf=await synthesiseBed();
+    if(ab==='A'){cmpBufA=buf;drawCW(buf,'cmpWaveA',RAGAS[$('cmpA').value].color);$('cmpPlayA').disabled=false;}
+    else{cmpBufB=buf;drawCW(buf,'cmpWaveB',RAGAS[$('cmpB').value].color);$('cmpPlayB').disabled=false;}
+  }catch(e){console.error(e);}
+  $('ragaSel').value=origRaga;parseVerse();$('cmpBtn'+ab).disabled=false;
+}
+function drawCW(buf,cid,color){
+  const canvas=$(cid);canvas.width=canvas.offsetWidth*2;canvas.height=100;
+  const ctx=canvas.getContext('2d');const data=buf.getChannelData(0);const step=Math.floor(data.length/canvas.width);
+  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.beginPath();
+  for(let x=0;x<canvas.width;x++){let mx=0;for(let j=0;j<step;j++)mx=Math.max(mx,Math.abs(data[x*step+j]||0));x===0?ctx.moveTo(x,(0.5-mx*.45)*canvas.height):ctx.lineTo(x,(0.5-mx*.45)*canvas.height);}
+  for(let x=canvas.width-1;x>=0;x--){let mx=0;for(let j=0;j<step;j++)mx=Math.max(mx,Math.abs(data[x*step+j]||0));ctx.lineTo(x,(0.5+mx*.45)*canvas.height);}
+  ctx.closePath();ctx.fillStyle=color+'30';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
+}
+function playCmp(ab){
+  const buf=ab==='A'?cmpBufA:cmpBufB;if(!buf)return;
+  const ctx=getACtx();if(ctx.state==='suspended')ctx.resume();
+  if(ab==='A'){if(cmpSrcA){cmpSrcA.stop();cmpSrcA=null;$('cmpPlayA').textContent='▶';return;}cmpSrcA=ctx.createBufferSource();cmpSrcA.buffer=buf;cmpSrcA.connect(ctx.destination);cmpSrcA.start();$('cmpPlayA').textContent='⏸';cmpSrcA.onended=()=>{cmpSrcA=null;$('cmpPlayA').textContent='▶';};}
+  else{if(cmpSrcB){cmpSrcB.stop();cmpSrcB=null;$('cmpPlayB').textContent='▶';return;}cmpSrcB=ctx.createBufferSource();cmpSrcB.buffer=buf;cmpSrcB.connect(ctx.destination);cmpSrcB.start();$('cmpPlayB').textContent='⏸';cmpSrcB.onended=()=>{cmpSrcB=null;$('cmpPlayB').textContent='▶';};}
+}
+
+// ═══════════════════════════════════════════════
+//  COMPOSER
+// ═══════════════════════════════════════════════
+function buildComposerTemplates(){
+  const div=$('compTemplates');
+  Object.entries(CHANDAS).forEach(([k,v])=>{
+    const c=document.createElement('div');c.className='mt';
+    c.innerHTML=`<div class="mt-n">${v.name}</div><div class="mt-p">${v.syl} syl · ${v.pattern.slice(0,22)}…</div>`;
+    c.onclick=()=>{document.querySelectorAll('.mt').forEach(x=>x.classList.remove('active'));c.classList.add('active');compChandaKey=k;initCompCells(k);};
+    div.appendChild(c);
+  });
+  document.querySelectorAll('.mt')[0].classList.add('active');
+  initCompCells('gayatri');
+}
+function initCompCells(key){
+  const c=CHANDAS[key];compPattern=c.pattern.replace(/[·\s]+/g,' ').trim().split(' ');
+  const div=$('compCells');div.innerHTML='';
+  compPattern.forEach((p)=>{
+    const cell=document.createElement('div');cell.className=`cc ${p==='G'?'guru':'laghu'}`;cell.textContent=p;
+    cell.onclick=()=>{const g=cell.classList.contains('guru');cell.classList.toggle('guru',!g);cell.classList.toggle('laghu',g);cell.textContent=g?'L':'G';valComp();};
+    div.appendChild(cell);
+  });
+  const guide=$('compGuide');
+  if(guide)guide.innerHTML=`<p style="margin-bottom:.7rem;"><strong style="color:var(--pale-g)">${c.name} — ${c.deva}</strong></p><p style="margin-bottom:.6rem;">${c.desc}</p><p><strong style="color:var(--gold)">Syllables:</strong> ${c.syl} · <strong style="color:var(--gold)">Guru:</strong> ${c.guruDur}× · <strong style="color:var(--gold)">Laghu:</strong> ${c.laghuDur}×</p><br><p style="font-style:italic;font-size:.82rem;line-height:1.7;">G = Guru: long vowel or closed syllable. L = Laghu: short vowel, open syllable.</p>`;
+  valComp();
+}
+function valComp(){
+  const cells=document.querySelectorAll('.comp-cells .cc');
+  const actual=[...cells].map(c=>c.classList.contains('guru')?'G':'L').join(' ');
+  const ok=actual===compPattern.join(' ');
+  const v=$('compValid');if(v){v.textContent=ok?`✓ Matches ${CHANDAS[compChandaKey].name}`:`Pattern so far: ${actual}`;v.style.color=ok?'#5dbcbc':'var(--pale-g)';}
+}
+function sendToRecite(){
+  const v=$('compVerse').value.trim();if(!v){alert('Enter a verse first.');return;}
+  $('verseInput').value=v;$('iastOut').value=toRoman(v);$('chandaSel').value=compChandaKey;onVerseChange();
+  showSec('recite',document.querySelector('.mnb'));
+}
+
+// ═══════════════════════════════════════════════
+//  AI
+// ═══════════════════════════════════════════════
+async function runAI(mode){
+  const verse=$('verseInput').value.trim();
+  const rk=$('ragaSel').value,ck=$('chandaSel').value;
+  const r=RAGAS[rk],c=CHANDAS[ck];
+  const bubbleId={analyse:'aiBubble',compose:'aiBubbleC',compare:'aiBubbleCmp'}[mode];
+  let prompt;
+  if(mode==='analyse') prompt=`You are a Sanskrit scholar. Analyse this verse:\n"${verse}"\nChanda: ${c.name} (${c.syl} syllables, pattern: ${c.pattern})\nRāga: ${r.name} (${r.mood}, ${r.time})\n\nProvide: 1) Metre fit 2) Brief meaning/translation 3) Rāga suitability 4) One recitation tip 5) Source/tradition if known. Use ✦ bullets. Under 250 words. Elegant scholarly style.`;
+  else if(mode==='compose') prompt=`Compose a short Sanskrit verse in ${CHANDAS[compChandaKey].name} metre (${CHANDAS[compChandaKey].syl} syllables, pattern: ${CHANDAS[compChandaKey].pattern}). Write Devanāgarī on line 1, romanisation on line 2, brief explanation on line 3. Devotional theme. Metrically precise.`;
+  else prompt=`Compare Rāga ${RAGAS[$('cmpA').value].name} vs ${RAGAS[$('cmpB').value].name} for the verse "${verse}". 120 words: emotional contrast, which suits the verse better and why, one key scale difference. ✦ bullets.`;
+
+  const bubble=$(bubbleId);if(!bubble)return;
+  bubble.innerHTML=`<div class="ai-badge">Claude AI</div><div style="display:flex;align-items:center;gap:.7rem;padding:.5rem 0;"><div class="ai-dots"><span></span><span></span><span></span></div><span style="color:var(--muted);font-size:.85rem;">Analysing…</span></div>`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:900,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();const text=data.content?.[0]?.text||'Analysis unavailable.';
+    bubble.innerHTML=`<div class="ai-badge">Claude AI</div><div style="white-space:pre-line;font-size:.87rem;line-height:1.78;">${text}</div>`;
+    if(mode==='compose'){const lines=text.split('\n').filter(Boolean);if(lines[0])$('compVerse').value=lines[0].replace(/^\s*\d+[.)]\s*/,'');}
+  }catch(e){
+    bubble.innerHTML=`<div class="ai-badge">Claude AI</div><div style="color:var(--muted);font-style:italic;font-size:.82rem;">${mode==='analyse'?`${c.name}: ${c.desc}<br><br>${r.name}: ${r.desc}`:'AI analysis requires API access.'}</div>`;
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  AFFINITY TABLE
+// ═══════════════════════════════════════════════
+function buildAffTable(){
+  const t=$('affTable');if(!t)return;
+  const rows=[['Gāyatrī','Bhairav','Dawn · Ṛg Veda'],['Anuṣṭubh','Yaman','Epic · Evening'],['Vasantatilakā','Bhīmpalāsī','Devotional · Afternoon'],['Indravajrā','Deśakāra','Praise · Morning'],['Mandākrāntā','Bhairavī','Lyric · Pathos'],['Ṭoṭaka','Kāfī','Night · Intimacy']];
+  t.innerHTML='<thead><tr><th>Chanda</th><th>Rāga</th><th>Context</th></tr></thead><tbody>'+rows.map(([c,r,x])=>`<tr><td style="color:var(--pale-g)">${c}</td><td style="color:var(--saffron)">${r}</td><td style="color:var(--muted)">${x}</td></tr>`).join('')+'</tbody>';
+}
+
+// ═══════════════════════════════════════════════
+//  EXPORT CARD
+// ═══════════════════════════════════════════════
+function refreshCard(){
+  const v=$('verseInput').value.trim()||'—',i=$('iastOut').value.trim()||'—';
+  const rk=$('ragaSel').value,ck=$('chandaSel').value;const r=RAGAS[rk],c=CHANDAS[ck];
+  $('ec-v').textContent=v;$('ec-i').textContent=i;
+  $('ec-m').innerHTML=`<span class="ec-tag">Chanda: ${c.name}</span><span class="ec-tag">Rāga: ${r.name}</span><span class="ec-tag">${r.time}</span><span class="ec-tag">${syllableData.length} syllables</span><span class="ec-tag">Voice: ${useEL?'ElevenLabs':'Web Speech'}</span>`;
+}
+function exportCard(){
+  refreshCard();
+  const w=window.open('','_blank','width=800,height=600');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Cinzel:wght@400;600&family=Space+Mono&display=swap" rel="stylesheet"><style>body{margin:0;background:#070504;display:flex;align-items:center;justify-content:center;min-height:100vh;}</style></head><body>${$('exportCard').outerHTML}<script>setTimeout(()=>window.print(),800)<\/script></body></html>`);
+  w.document.close();
+}
+
+// ═══════════════════════════════════════════════
+//  DOCUMENTATION
+// ═══════════════════════════════════════════════
+function buildDoc(){
+  const d=$('docSec');if(!d)return;
+  d.innerHTML=`
+<p><strong style="color:var(--gold)">Voice Pipeline:</strong> Dual engine. ElevenLabs <code style="color:var(--saffron)">eleven_multilingual_v2</code> when API key is set — IAST romanisation sent as text for accurate Sanskrit phoneme rendering, response decoded from MP3 and mixed with the instrumental bed. Web Speech API as universal fallback, automatically preferring Hindi/Indian voices.</p><br>
+<p><strong style="color:var(--gold)">Why IAST not Devanāgarī:</strong> ElevenLabs' multilingual model processes Latin-script text more accurately for Sanskrit. Devanāgarī input leads to mispronunciation; the IAST romanisation we generate is phonetically precise and maps directly to Sanskrit phonemes.</p><br>
+<p><strong style="color:var(--gold)">Vocal Styles:</strong> Chanting (rate 0.68×, pauses at verse breaks), Syllabic (rate 0.52×, isolated words), Melodic (rate 0.78×), Vedic Monotone (rate 0.62×, accent shifts only).</p><br>
+<p><strong style="color:var(--gold)">Metrical Engine:</strong> Tokenises Devanāgarī into syllable-sized chunks. Classifies Guru (heavy, contains long vowel/visarga/anusvara) and Laghu (light, short vowel). Assigns Vedic accents heuristically. Duration ratios from Chanda specification.</p><br>
+<p><strong style="color:var(--gold)">Melodic Engine:</strong> Maps syllable index to Rāga svara via scale array. Sinusoidal melodic contour. Shruti microtonal ratios (22-shruti system). Gamaka ornaments: meend (glide), andolan (vibrato), kan (grace note). Reverb via synthetic convolution IR.</p><br>
+<p><strong style="color:var(--gold)">Audio Architecture:</strong> Offline rendering via <code style="color:var(--saffron)">OfflineAudioContext</code>. Tanpura Sa + Pa drones. Sawtooth oscillators filtered to sarangi timbre. Sub-harmonics for warmth. Tabla-like percussion accents on Guru syllables.</p>
+  `;
+}
+
+// ═══════════════════════════════════════════════
+//  DOWNLOAD
+// ═══════════════════════════════════════════════
+function dlAudio(){
+  if(!audioBuffer)return;
+  const wav=toWav(audioBuffer);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));
+  a.download=`chanda_${CHANDAS[$('chandaSel').value].name.replace(/\s/g,'_')}_${RAGAS[$('ragaSel').value].name.replace(/\s/g,'_')}.wav`;a.click();
+}
+function toWav(buf){
+  const nCh=buf.numberOfChannels,sr=buf.sampleRate,len=buf.length,bytes=len*nCh*2,ab=new ArrayBuffer(44+bytes),v=new DataView(ab);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  ws(0,'RIFF');v.setUint32(4,36+bytes,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,nCh,true);v.setUint32(24,sr,true);v.setUint32(28,sr*nCh*2,true);v.setUint16(32,nCh*2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,bytes,true);
+  let off=44;for(let i=0;i<len;i++)for(let c=0;c<nCh;c++){const s=Math.max(-1,Math.min(1,buf.getChannelData(c)[i]));v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}
+  return ab;
+}
+
+// ═══════════════════════════════════════════════
+//  STATUS UTILS
+// ═══════════════════════════════════════════════
+function setSt(type,msg){
+  const d=$('stDot');if(!d)return;d.className='sd';
+  if(type==='active')d.classList.add('active');else if(type==='ok')d.classList.add('ok');
+  else if(type==='err')d.classList.add('err');else if(type==='spk')d.classList.add('spk');
+  $('stTxt').textContent=msg;
+}
+function fmtTime(s){const m=Math.floor(s/60);return `${m}:${Math.floor(s%60).toString().padStart(2,'0')}`;}
+
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
